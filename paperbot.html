@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="PaperBot">
+<meta name="theme-color" content="#101820">
+<title>PaperBot – simulation</title>
+<style>
+:root{color-scheme:dark;--bg:#101820;--card:#172431;--line:#243546;--tx:#eaf0f6;--mu:#8fa1b3;--up:#5fd4c4;--dn:#ff7a6b;--am:#f2b84b}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:0 auto}
+header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+h1{font-size:17px;margin:0;font-weight:650}
+#st{font-size:12px;color:var(--mu)}
+#st:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mu);margin-right:6px}
+#st.ok:before{background:var(--up)}
+.card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
+.hero{padding:16px 16px 10px}
+.lbl{color:var(--mu);font-size:12.5px}
+.big{font-size:34px;font-weight:700;letter-spacing:-.5px;color:var(--am)}
+.row{display:flex;justify-content:space-between;gap:10px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.grid .v{font-size:16px;font-weight:600;margin-top:2px}
+.up{color:var(--up)}.dn{color:var(--dn)}
+svg{width:100%;height:56px;display:block;margin-top:6px}
+.ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{display:block;font-size:12.5px;color:var(--mu)}
+select,input{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+button{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:650;margin-top:10px;background:var(--am);color:#2a1d00}
+button.off{background:var(--dn);color:#fff}
+button.ghost{background:transparent;border:1px solid var(--line);color:var(--mu);font-weight:500;padding:10px;font-size:14px}
+.log div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.log div:first-child{border-top:0}
+.small{font-size:12px;color:var(--mu);line-height:1.5}
+</style>
+</head>
+<body>
+<header><h1>PaperBot · simulation</h1><span id="st">Connexion…</span></header>
+
+<div class="card hero">
+  <div class="row"><span class="lbl">Équité virtuelle (USDT)</span><span class="lbl" id="px">–</span></div>
+  <div class="big" id="eq">1 000,00</div>
+  <div id="net" class="lbl">Gain net : 0,00 (0,00 %)</div>
+  <svg id="spark" viewBox="0 0 300 56" preserveAspectRatio="none"></svg>
+</div>
+
+<div class="card grid">
+  <div><div class="lbl">Gain brut</div><div class="v" id="gr">0,00</div></div>
+  <div><div class="lbl">Frais</div><div class="v dn" id="fe">0,00</div></div>
+  <div><div class="lbl">Funding</div><div class="v dn" id="fu">0,00</div></div>
+  <div><div class="lbl">Trades</div><div class="v" id="nt">0</div></div>
+  <div><div class="lbl">Réussite</div><div class="v" id="wr">–</div></div>
+  <div><div class="lbl">Statut</div><div class="v" id="bs">Arrêté</div></div>
+</div>
+
+<div class="card" id="pos"><div class="lbl">Aucune position ouverte</div></div>
+
+<div class="card">
+  <div class="ctl">
+    <label>Marché<select id="sym"><option value="btcusdt">Bitcoin (BTC)</option><option value="ethusdt">Ethereum (ETH)</option></select></label>
+    <label style="grid-column:1/-1">Mode<select id="mode"><option value="scalp">Scalping continu (ordres en permanence)</option><option value="trend">Tendance (EMA 9/21, peu d'ordres)</option></select></label>
+    <label>Levier<select id="lev"><option>1</option><option>3</option><option>5</option><option>10</option></select></label>
+    <label>Stop-loss (%)<input id="sl" type="number" step="0.05" min="0.05" inputmode="decimal"></label>
+    <label>Take-profit (%)<input id="tp" type="number" step="0.05" min="0.05" inputmode="decimal"></label>
+  </div>
+  <button id="go">Démarrer le bot</button>
+  <button class="ghost" id="rs">Remettre à 1 000 USDT</button>
+</div>
+
+<div class="card"><div class="lbl" style="margin-bottom:6px">Derniers trades</div><div class="log" id="log"><div class="lbl">Aucun trade pour l'instant</div></div></div>
+
+<p class="small">Scalping continu : le bot suit le prix toutes les 5 secondes, est toujours en position (long ou short), la retourne dès que la tendance courte s'inverse et la ferme au bout de 60 s maximum. Mode tendance : croisement de moyennes mobiles 9/21 sur bougies d'une minute. Chaque trade engage 20 % du capital. Frais 0,05 % par ordre, slippage 0,02 %, funding 0,01 % / 8 h, arrêt du bot si perte de 5 % dans la journée. Le bot ne tourne que si cette page reste ouverte et l'écran allumé. Simulation : aucun ordre réel, aucun gain garanti.</p>
+
+<script>
+const $=id=>document.getElementById(id);
+const FEE=.0005,SLIP=.0002,FUND=.0001/(8*3600e3),MM=.005,START=1000;
+const URLS=['wss://fstream.binance.com/ws/','wss://stream.binance.com:9443/ws/','wss://data-stream.binance.vision/ws/'];
+const def=()=>({bal:START,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:null,hist:[],dayKey:'',dayStart:START,halted:false,cfg:{sym:'btcusdt',lev:5,sl:.1,tp:.15,on:false,mode:'scalp'}});
+function load(){try{const o=JSON.parse(localStorage.getItem('pb2')||'{}');const d=def();return Object.assign(d,o,{cfg:Object.assign(d.cfg,o.cfg||{})})}catch(e){return def()}}
+function save(){try{localStorage.setItem('pb2',JSON.stringify(S))}catch(e){}}
+let S=load(),price=0,closes=[],samples=[],lastSample=0,ws=null,urlIdx=0,busy=false,lastTick=Date.now(),lastHist=0;
+
+const f=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=x=>(x>0?'+':'')+f(x);
+const cl=x=>x>0?'up':x<0?'dn':'';
+function ema(a,p){const k=2/(p+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
+const unreal=()=>{const P=S.pos;return P&&price?(price-P.entry)/P.entry*P.notional*P.side-P.efee-P.fund:0};
+const eq=()=>S.bal+unreal();
+
+const tf=u=>{const c=new AbortController();setTimeout(()=>c.abort(),4000);return fetch(u,{signal:c.signal})};
+async function hist(){
+  closes=[];const s=S.cfg.sym.toUpperCase();
+  for(const u of [`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=1m&limit=120`,`https://api.binance.com/api/v3/klines?symbol=${s}&interval=1m&limit=120`,`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1m&limit=120`]){
+    try{const d=await(await tf(u)).json();if(Array.isArray(d)){closes=d.slice(0,-1).map(k=>+k[4]);return}}catch(e){}
+  }
+}
+async function connect(){
+  if(busy)return;busy=true;
+  if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
+  setSt('Connexion… (essai '+(urlIdx%3+1)+'/3)',false);samples=[];
+  await hist();
+  ws=new WebSocket(URLS[urlIdx%3]+S.cfg.sym+'@kline_1m');
+  ws.onopen=()=>setSt('En direct',true);
+  ws.onmessage=e=>{const k=JSON.parse(e.data).k;if(k)onTick(+k.c,k.x)};
+  ws.onclose=()=>{urlIdx++;setSt(urlIdx>=3?'Binance inaccessible : coupe le VPN ou le bloqueur':'Reconnexion…',false);setTimeout(connect,3000)};
+  lastTick=Date.now();busy=false;
+  const w=ws;setTimeout(()=>{if(w===ws&&w.readyState!==1)try{w.close()}catch(e){}},8000);
+}
+const setSt=(t,ok)=>{$('st').textContent=t;$('st').className=ok?'ok':''};
+setInterval(()=>{if(!busy&&Date.now()-lastTick>20000)connect()},5000);
+
+function onTick(p,closed){
+  const now=Date.now();price=p;lastTick=now;
+  const d=new Date().toISOString().slice(0,10);
+  if(S.dayKey!==d){S.dayKey=d;S.dayStart=eq();S.halted=false}
+  const P=S.pos;
+  if(P){
+    P.fund+=P.notional*FUND*Math.min(now-(P.ft||now),3e5)*P.side;P.ft=now;
+    if(P.side>0?p<=P.liq:p>=P.liq)close(P.liq,'Liquidation',true);
+    else{const r=(p-P.entry)/P.entry*P.side;
+      if(r<=-S.cfg.sl/100)close(p,'Stop-loss');else if(r>=S.cfg.tp/100)close(p,'Take-profit');
+      else if(S.cfg.mode==='scalp'&&now-P.t>6e4)close(p,'Durée max')}
+  }
+  if(!S.halted&&eq()<S.dayStart*.95){S.halted=true;close(p,'Perte max du jour')}
+  if(closed){closes.push(p);if(closes.length>200)closes.shift();if(S.cfg.mode==='trend')signal()}
+  if(S.cfg.mode==='scalp'&&now-lastSample>5000){lastSample=now;samples.push(p);if(samples.length>60)samples.shift();scalp()}
+  if(now-lastHist>15000){lastHist=now;S.hist.push(eq());if(S.hist.length>200)S.hist.shift()}
+  render();save();
+}
+function signal(){
+  const n=closes.length;if(n<25)return;
+  const a=ema(closes,9),b=ema(closes,21);
+  const up=a[n-2]<=b[n-2]&&a[n-1]>b[n-1],dn=a[n-2]>=b[n-2]&&a[n-1]<b[n-1];
+  if(!up&&!dn)return;
+  const side=up?1:-1;
+  if(S.pos&&S.pos.side!==side)close(price,'Signal inverse');
+  open(side);
+}
+function scalp(){
+  const n=samples.length;if(n<10)return;
+  const a=ema(samples,3),b=ema(samples,8),side=a[n-1]>=b[n-1]?1:-1;
+  if(S.pos&&S.pos.side!==side)close(price,'Retournement');
+  open(side);
+}
+function open(side){
+  if(S.pos||S.halted||!S.cfg.on||!price)return;
+  const m=S.bal*.2,lev=+S.cfg.lev,notional=m*lev,e=price*(1+side*SLIP);
+  S.pos={side,entry:e,notional,margin:m,lev,efee:notional*FEE,fund:0,ft:Date.now(),t:Date.now(),
+    liq:side>0?e*(1-1/lev+MM):e*(1+1/lev-MM)};
+}
+function close(px,why,liq){
+  const P=S.pos;if(!P)return;
+  const fill=liq?px:px*(1-P.side*SLIP),qty=P.notional/P.entry;
+  let gross=(fill-P.entry)*qty*P.side;const fee=liq?0:qty*fill*FEE;
+  if(liq)gross=-P.margin;
+  const net=gross-fee-P.efee-P.fund;
+  S.bal+=net;S.gross+=gross;S.fees+=fee+P.efee;S.fund+=P.fund;S.n++;if(net>0)S.wins++;
+  S.log.unshift({side:P.side,lev:P.lev,sym:S.cfg.sym,net,why});S.log=S.log.slice(0,30);S.pos=null;
+}
+
+function render(){
+  const E=eq(),net=E-START;
+  $('px').textContent=price?f(price,price<1000?3:1):'–';
+  $('eq').textContent=f(E);
+  $('net').innerHTML=`Gain net : <span class="${cl(net)}">${sg(net)} (${sg(net/START*100)} %)</span>`;
+  $('gr').textContent=sg(S.gross);$('gr').className='v '+cl(S.gross);
+  $('fe').textContent=f(-S.fees);$('fu').textContent=sg(-S.fund);
+  $('nt').textContent=S.n;$('wr').textContent=S.n?f(S.wins/S.n*100,0)+' %':'–';
+  $('bs').textContent=S.halted?'Pause (perte max)':S.cfg.on?'Actif':'Arrêté';
+  $('go').textContent=S.cfg.on?'Arrêter le bot':'Démarrer le bot';$('go').className=S.cfg.on?'off':'';
+  const P=S.pos;
+  $('pos').innerHTML=P?`<div class="row"><b>${P.side>0?'Long':'Short'} ${S.cfg.sym.slice(0,3).toUpperCase()} x${P.lev}</b><b class="${cl(unreal())}">${sg(unreal())}</b></div>
+   <div class="small">Entrée ${f(P.entry)} · Liquidation ${f(P.liq)} · Marge ${f(P.margin)} USDT</div>`:'<div class="lbl">Aucune position ouverte</div>';
+  if(S.log.length)$('log').innerHTML=S.log.map(t=>`<div><span>${t.side>0?'Long':'Short'} ${t.sym.slice(0,3).toUpperCase()} x${t.lev} <span class="lbl">${t.why}</span></span><b class="${cl(t.net)}">${sg(t.net)}</b></div>`).join('');
+  const h=S.hist;
+  if(h.length>1){const lo=Math.min(...h),hi=Math.max(...h),r=(hi-lo)||1;
+    $('spark').innerHTML=`<polyline fill="none" stroke="#f2b84b" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>(i/(h.length-1)*300).toFixed(1)+','+(52-(v-lo)/r*48).toFixed(1)).join(' ')}"/>`}
+}
+
+$('sym').value=S.cfg.sym;$('lev').value=S.cfg.lev;$('mode').value=S.cfg.mode;$('sl').value=S.cfg.sl;$('tp').value=S.cfg.tp;
+$('sym').onchange=e=>{if(S.pos){e.target.value=S.cfg.sym;alert('Ferme d’abord la position ouverte (stop-loss ou take-profit).');return}S.cfg.sym=e.target.value;save();connect()};
+$('mode').onchange=e=>{S.cfg.mode=e.target.value;save()};
+$('lev').onchange=e=>{S.cfg.lev=+e.target.value;save()};
+$('sl').onchange=e=>{S.cfg.sl=Math.max(.05,+e.target.value||.3);save()};
+$('tp').onchange=e=>{S.cfg.tp=Math.max(.05,+e.target.value||.5);save()};
+$('go').onclick=()=>{S.cfg.on=!S.cfg.on;save();render()};
+$('rs').onclick=()=>{if(confirm('Remettre le simulateur à zéro ?')){const c=S.cfg;S=def();S.cfg=c;S.cfg.on=false;save();render()}};
+render();connect();
+</script>
+</body>
+</html>
