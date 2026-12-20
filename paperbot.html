@@ -93,7 +93,7 @@ const FEEDS=['https://fapi.binance.com/fapi/v1/ticker/price','https://api.binanc
 const def=()=>({bal:START,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:[],hist:[],th:[],dayKey:'',dayStart:START,halted:false,pause:0,loss:0,cool:{},st:{trend:{n:0,avg:0},rev:{n:0,avg:0}},cfg:{sel:{BTCUSDT:1,ETHUSDT:1},all:0,custom:[],maxLev:10,risk:1,on:false}});
 function load(){try{const o=JSON.parse(localStorage.getItem('pb3')||'{}');const d=def();return Object.assign(d,o,{cfg:Object.assign(d.cfg,o.cfg||{})})}catch(e){return def()}}
 function save(){try{localStorage.setItem('pb3',JSON.stringify(S))}catch(e){}}
-let S=load(),P={},H={},top=[],topT=0,feed=0,polling=false,built=false,lastHist=0;
+let S=load(),P={},H={},topList=[],topT=0,feed=0,polling=false,built=false,lastHist=0;
 const fm=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=x=>(x>0?'+':'')+fm(x);
 const cl=x=>x>0?'up':x<0?'dn':'';
@@ -103,7 +103,7 @@ const setSt=(t,ok)=>{$('st').textContent=t;$('st').className=ok?'ok':''};
 const px2=v=>fm(v,v<10?4:2);
 
 function uni(){
-  if(S.cfg.all)return top.length?top:CUR.map(x=>x[0]);
+  if(S.cfg.all)return topList.length?topList:CUR.map(x=>x[0]);
   return [...CUR,...TRAD].map(x=>x[0]).concat(S.cfg.custom).filter(s=>S.cfg.sel[s]);
 }
 async function poll(){
@@ -114,7 +114,7 @@ async function poll(){
 }
 async function loadTop(){
   try{const d=await(await tf('https://fapi.binance.com/fapi/v1/ticker/24hr')).json();
-    if(Array.isArray(d)){top=d.filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,40).map(x=>x.symbol);topT=Date.now()}}catch(e){}
+    if(Array.isArray(d)){topList=d.filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,40).map(x=>x.symbol);topT=Date.now()}}catch(e){}
 }
 function ingest(d){
   const now=Date.now();P={};
@@ -132,7 +132,7 @@ function cycle(now){
   if(S.dayKey!==d){S.dayKey=d;S.dayStart=eq();S.halted=false}
   for(const p of [...S.pos]){const px=P[p.sym];if(px)manage(p,px,now)}
   if(!S.halted&&eq()<S.dayStart*.95){
-    S.halted=true;for(const p of [...S.pos])close(p,P[p.sym]||p.entry,'Perte max du jour');
+    S.halted=true;for(const p of [...S.pos])closePos(p,P[p.sym]||p.entry,'Perte max du jour');
     think('Perte de 5 % atteinte aujourd’hui : trading en pause jusqu’à demain.');
   }
   if(now-lastHist>15000){lastHist=now;S.hist.push(eq());if(S.hist.length>200)S.hist.shift()}
@@ -140,14 +140,14 @@ function cycle(now){
 }
 function manage(p,px,now){
   p.fund+=p.notional*FUND*Math.min(now-p.ft,3e5)*p.side;p.ft=now;
-  if(p.side>0?px<=p.liq:px>=p.liq)return close(p,p.liq,'Liquidation',true);
+  if(p.side>0?px<=p.liq:px>=p.liq)return closePos(p,p.liq,'Liquidation',true);
   const r=(px-p.entry)/p.entry*p.side;
   if(r>=p.sd&&p.stopR<.3*p.sd)p.stopR=.3*p.sd;
-  if(r<=p.stopR)return close(p,px,p.stopR>0?'Stop suiveur (gain protégé)':'Stop-loss');
-  if(r>=p.tp)return close(p,px,'Objectif atteint');
-  if(now-p.t>6e5)return close(p,px,'Temps écoulé');
+  if(r<=p.stopR)return closePos(p,px,p.stopR>0?'Stop suiveur (gain protégé)':'Stop-loss');
+  if(r>=p.tp)return closePos(p,px,'Objectif atteint');
+  if(now-p.t>6e5)return closePos(p,px,'Temps écoulé');
   const f=feat(H[p.sym]||[]),g=f&&signal(f);
-  if(g&&g.dir!==p.side&&g.score>=1.6)close(p,px,'Le marché se retourne');
+  if(g&&g.dir!==p.side&&g.score>=1.6)closePos(p,px,'Le marché se retourne');
 }
 
 function feat(a){
@@ -178,9 +178,9 @@ function hunt(now){
     const g=signal(f);if(g&&g.score>=1.2)c.push({s,f,g});
   }
   c.sort((a,b)=>b.g.score-a.g.score);
-  for(const x of c){if(S.pos.length>=5)break;open(x,eq(),now)}
+  for(const x of c){if(S.pos.length>=5)break;openPos(x,eq(),now)}
 }
-function open({s,f,g},E,now){
+function openPos({s,f,g},E,now){
   const sd=Math.max(.0015,Math.min(.015,2.2*f.sH));
   const cap=Math.min(+S.cfg.maxLev,(TSET.has(s)||S.cfg.custom.includes(s))?5:10);
   let notional=E*S.cfg.risk/100/sd;
@@ -193,7 +193,7 @@ function open({s,f,g},E,now){
     liq:g.dir>0?e*(1-1/lev+MM):e*(1+1/lev-MM)});
   think(`${g.dir>0?'Achète (long)':'Vend (short)'} ${nm(s)} ×${lev} : ${g.why}. Gain attendu ≈ ${fm(g.edge*100)} % pour ${fm(COST*100)} % de frais. Stop à ${fm(sd*100)} %.`);
 }
-function close(p,px,why,liq){
+function closePos(p,px,why,liq){
   const i=S.pos.indexOf(p);if(i<0)return;S.pos.splice(i,1);
   const fill=liq?px:px*(1-p.side*SLIP),qty=p.notional/p.entry;
   let gross=(fill-p.entry)*qty*p.side;const fee=liq?0:qty*fill*FEE;
@@ -235,7 +235,7 @@ function buildList(){
   $('plist').innerHTML=`<label class="ck"><input type="checkbox" id="all" ${S.cfg.all?'checked':''}> <b>Tous</b> (les 40 contrats les plus échangés)</label>`
     +grp(CUR,'Cryptomonnaies')+grp(TRAD,'Actions, or, argent')+(S.cfg.custom.length?grp(S.cfg.custom.map(s=>[s,nm(s)]),'Ajoutés par toi'):'');
   for(const c of $('plist').querySelectorAll('input[data-s]'))c.onchange=()=>{S.cfg.sel[c.dataset.s]=c.checked?1:0;save();psum()};
-  $('all').onchange=e=>{S.cfg.all=e.target.checked?1:0;if(S.cfg.all&&!top.length)loadTop();save();psum()};
+  $('all').onchange=e=>{S.cfg.all=e.target.checked?1:0;if(S.cfg.all&&!topList.length)loadTop();save();psum()};
 }
 $('add').onclick=()=>{
   let s=$('cu').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s)return;if(!/USDT$/.test(s))s+='USDT';
