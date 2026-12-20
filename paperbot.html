@@ -7,14 +7,14 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PaperBot">
 <meta name="theme-color" content="#101820">
-<title>PaperBot – simulation</title>
+<title>PaperBot – trader autonome (simulation)</title>
 <style>
 :root{color-scheme:dark;--bg:#101820;--card:#172431;--line:#243546;--tx:#eaf0f6;--mu:#8fa1b3;--up:#5fd4c4;--dn:#ff7a6b;--am:#f2b84b}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px);max-width:520px;margin:0 auto}
-header{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:12px}
+body{margin:0 auto;background:var(--bg);color:var(--tx);font:15px/1.4 -apple-system,system-ui,sans-serif;font-variant-numeric:tabular-nums;padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 24px);max-width:520px}
+header{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:12px}
 h1{font-size:17px;margin:0;font-weight:650}
-#st{font-size:12px;color:var(--mu)}
+#st{font-size:12px;color:var(--mu);text-align:right}
 #st:before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--mu);margin-right:6px}
 #st.ok:before{background:var(--up)}
 .card{background:var(--card);border-radius:14px;padding:14px;margin-bottom:10px}
@@ -28,17 +28,23 @@ h1{font-size:17px;margin:0;font-weight:650}
 svg{width:100%;height:56px;display:block;margin-top:6px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;font-size:12.5px;color:var(--mu)}
-select,input{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+select,input[type=text]{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+details{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px}
+summary{font-size:16px}
+.ck{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px;color:var(--tx)}
+.ck input{width:20px;height:20px;margin:0;padding:0}
 button{width:100%;border:0;border-radius:12px;padding:13px;font-size:16px;font-weight:650;margin-top:10px;background:var(--am);color:#2a1d00}
 button.off{background:var(--dn);color:#fff}
 button.ghost{background:transparent;border:1px solid var(--line);color:var(--mu);font-weight:500;padding:10px;font-size:14px}
-.log div{display:flex;justify-content:space-between;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
-.log div:first-child{border-top:0}
+button.sm{width:auto;margin:0;padding:10px 14px;font-size:15px}
+.log div,.th div,.pl>div{padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.log div{display:flex;justify-content:space-between}
+.log div:first-child,.th div:first-child,.pl>div:first-child{border-top:0}
 .small{font-size:12px;color:var(--mu);line-height:1.5}
 </style>
 </head>
 <body>
-<header><h1>PaperBot · simulation</h1><span id="st">Connexion…</span></header>
+<header><h1>PaperBot · trader autonome</h1><span id="st">Connexion…</span></header>
 
 <div class="card hero">
   <div class="row"><span class="lbl">Équité virtuelle (USDT)</span><span class="lbl" id="px">–</span></div>
@@ -56,148 +62,193 @@ button.ghost{background:transparent;border:1px solid var(--line);color:var(--mu)
   <div><div class="lbl">Statut</div><div class="v" id="bs">Arrêté</div></div>
 </div>
 
-<div class="card" id="pos"><div class="lbl">Aucune position ouverte</div></div>
+<div class="card"><div class="lbl" style="margin-bottom:6px">Positions ouvertes</div><div class="pl" id="pos"></div></div>
+
+<div class="card"><div class="lbl" style="margin-bottom:6px">Ce que pense le trader</div><div class="th" id="th"></div></div>
 
 <div class="card">
-  <div class="ctl">
-    <label>Marché<select id="sym"><option value="btcusdt">Bitcoin (BTC)</option><option value="ethusdt">Ethereum (ETH)</option></select></label>
-    <label style="grid-column:1/-1">Mode<select id="mode"><option value="scalp">Scalping continu (ordres en permanence)</option><option value="trend">Tendance (EMA 9/21, peu d'ordres)</option></select></label>
-    <label>Levier<select id="lev"><option>1</option><option>3</option><option>5</option><option>10</option></select></label>
-    <label>Stop-loss (%)<input id="sl" type="number" step="0.05" min="0.05" inputmode="decimal"></label>
-    <label>Take-profit (%)<input id="tp" type="number" step="0.05" min="0.05" inputmode="decimal"></label>
+  <label>Produits autorisés
+    <details><summary id="psum">Produits autorisés</summary><div id="plist" class="lbl">Chargement des produits…</div></details>
+  </label>
+  <div class="row" style="margin-top:10px;gap:8px"><input id="cu" type="text" placeholder="Ajouter un contrat (ex. NVDAUSDT)" autocapitalize="characters" style="margin:0"><button class="sm" id="add">Ajouter</button></div>
+  <div class="ctl" style="margin-top:10px">
+    <label>Levier maximum<select id="lev"><option>3</option><option>5</option><option>10</option></select></label>
+    <label>Risque par trade<select id="risk"><option value="0.5">0,5 % du capital</option><option value="1">1 % du capital</option><option value="2">2 % du capital</option></select></label>
   </div>
-  <button id="go">Démarrer le bot</button>
+  <button id="go">Démarrer le trader</button>
   <button class="ghost" id="rs">Remettre à 1 000 USDT</button>
 </div>
 
 <div class="card"><div class="lbl" style="margin-bottom:6px">Derniers trades</div><div class="log" id="log"><div class="lbl">Aucun trade pour l'instant</div></div></div>
 
-<p class="small">Scalping continu : le bot suit le prix toutes les 5 secondes, est toujours en position (long ou short), la retourne dès que la tendance courte s'inverse et la ferme au bout de 60 s maximum. Mode tendance : croisement de moyennes mobiles 9/21 sur bougies d'une minute. Chaque trade engage 20 % du capital. Frais 0,05 % par ordre, slippage 0,02 %, funding 0,01 % / 8 h, arrêt du bot si perte de 5 % dans la journée. Le bot ne tourne que si cette page reste ouverte et l'écran allumé. Simulation : aucun ordre réel, aucun gain garanti.</p>
+<p class="small">Le trader surveille les produits cochés, mesure tendance, volatilité et retour à la moyenne, n'entre que si le gain attendu dépasse nettement les frais, choisit lui-même sens, taille et levier (plus haut quand le marché est calme, plus bas quand il s'agite), protège ses gains avec un stop suiveur et apprend de ses résultats. Frais 0,05 % par ordre, slippage 0,02 %, funding 0,01 % / 8 h, pause si perte de 5 % dans la journée. Il ne tourne que si cette page reste ouverte et l'écran allumé. Simulation : aucun ordre réel, aucun gain garanti.</p>
 
 <script>
 const $=id=>document.getElementById(id);
-const FEE=.0005,SLIP=.0002,FUND=.0001/(8*3600e3),MM=.005,START=1000;
-const URLS=['wss://fstream.binance.com/ws/','wss://stream.binance.com:9443/ws/','wss://data-stream.binance.vision/ws/'];
-const def=()=>({bal:START,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:null,hist:[],dayKey:'',dayStart:START,halted:false,cfg:{sym:'btcusdt',lev:5,sl:.1,tp:.15,on:false,mode:'scalp'}});
-function load(){try{const o=JSON.parse(localStorage.getItem('pb2')||'{}');const d=def();return Object.assign(d,o,{cfg:Object.assign(d.cfg,o.cfg||{})})}catch(e){return def()}}
-function save(){try{localStorage.setItem('pb2',JSON.stringify(S))}catch(e){}}
-let lastWs=Date.now(),S=load(),price=0,closes=[],samples=[],lastSample=0,ws=null,urlIdx=0,busy=false,lastTick=Date.now(),lastHist=0;
-
-const f=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
-const sg=x=>(x>0?'+':'')+f(x);
+const FEE=.0005,SLIP=.0002,FUND=.0001/(8*3600e3),MM=.005,START=1000,COST=2*(FEE+SLIP);
+const CUR=[['BTCUSDT','Bitcoin'],['ETHUSDT','Ethereum'],['SOLUSDT','Solana'],['BNBUSDT','BNB'],['XRPUSDT','XRP'],['DOGEUSDT','Dogecoin'],['ADAUSDT','Cardano'],['AVAXUSDT','Avalanche'],['LINKUSDT','Chainlink']];
+const TRAD=[['TSLAUSDT','Tesla'],['MSTRUSDT','Strategy (MSTR)'],['AMZNUSDT','Amazon'],['COINUSDT','Coinbase'],['XAUUSDT','Or'],['XAGUSDT','Argent']];
+const TSET=new Set(TRAD.map(x=>x[0]));
+const FEEDS=['https://fapi.binance.com/fapi/v1/ticker/price','https://api.binance.com/api/v3/ticker/price'];
+const def=()=>({bal:START,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:[],hist:[],th:[],dayKey:'',dayStart:START,halted:false,pause:0,loss:0,cool:{},st:{trend:{n:0,avg:0},rev:{n:0,avg:0}},cfg:{sel:{BTCUSDT:1,ETHUSDT:1},all:0,custom:[],maxLev:10,risk:1,on:false}});
+function load(){try{const o=JSON.parse(localStorage.getItem('pb3')||'{}');const d=def();return Object.assign(d,o,{cfg:Object.assign(d.cfg,o.cfg||{})})}catch(e){return def()}}
+function save(){try{localStorage.setItem('pb3',JSON.stringify(S))}catch(e){}}
+let S=load(),P={},H={},top=[],topT=0,feed=0,polling=false,built=false,lastHist=0;
+const fm=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const sg=x=>(x>0?'+':'')+fm(x);
 const cl=x=>x>0?'up':x<0?'dn':'';
-function ema(a,p){const k=2/(p+1);let e=a[0];const o=[e];for(let i=1;i<a.length;i++){e=a[i]*k+e*(1-k);o.push(e)}return o}
-const unreal=()=>{const P=S.pos;return P&&price?(price-P.entry)/P.entry*P.notional*P.side-P.efee-P.fund:0};
-const eq=()=>S.bal+unreal();
-
-const tf=u=>{const c=new AbortController();setTimeout(()=>c.abort(),4000);return fetch(u,{signal:c.signal})};
-async function hist(){
-  closes=[];const s=S.cfg.sym.toUpperCase();
-  for(const u of [`https://fapi.binance.com/fapi/v1/klines?symbol=${s}&interval=1m&limit=120`,`https://api.binance.com/api/v3/klines?symbol=${s}&interval=1m&limit=120`,`https://data-api.binance.vision/api/v3/klines?symbol=${s}&interval=1m&limit=120`]){
-    try{const d=await(await tf(u)).json();if(Array.isArray(d)){closes=d.slice(0,-1).map(k=>+k[4]);return}}catch(e){}
-  }
-}
-async function connect(){
-  if(busy)return;busy=true;
-  if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
-  setSt('Connexion… (essai '+(urlIdx%3+1)+'/3)',false);
-  await hist();
-  ws=new WebSocket(URLS[urlIdx%3]+S.cfg.sym+'@kline_1m');
-  ws.onopen=()=>setSt('Connecté, attente des prix…',false);
-  ws.onmessage=e=>{const k=JSON.parse(e.data).k;if(k){lastWs=Date.now();if($('st').textContent!=='En direct')setSt('En direct',true);onTick(+k.c,k.x)}};
-  ws.onclose=()=>{urlIdx++;setSt(urlIdx>=3?'Binance inaccessible : coupe le VPN ou le bloqueur':'Reconnexion…',false);setTimeout(connect,3000)};
-  lastTick=Date.now();lastWs=Date.now();busy=false;
-  const w=ws;setTimeout(()=>{if(w===ws&&w.readyState!==1)try{w.close()}catch(e){}},8000);
-}
+const nm=s=>s.replace('USDT','');
+const tf=u=>{const c=new AbortController();setTimeout(()=>c.abort(),5000);return fetch(u,{signal:c.signal})};
 const setSt=(t,ok)=>{$('st').textContent=t;$('st').className=ok?'ok':''};
-setInterval(()=>{if(!busy&&Date.now()-lastWs>20000){lastWs=Date.now();connect()}},5000);
-let polling=false;
-async function poll(){
-  if(polling)return;polling=true;const s=S.cfg.sym.toUpperCase();
-  for(const u of [`https://fapi.binance.com/fapi/v1/ticker/price?symbol=${s}`,`https://api.binance.com/api/v3/ticker/price?symbol=${s}`,`https://data-api.binance.vision/api/v3/ticker/price?symbol=${s}`]){
-    try{const d=await(await tf(u)).json();if(d.price){setSt('Prix par secours (connexion faible)',true);onTick(+d.price,false);break}}catch(e){}
-  }
-  polling=false;
-}
-setInterval(()=>{if(Date.now()-lastTick>4000)poll()},2000);
+const px2=v=>fm(v,v<10?4:2);
 
-function onTick(p,closed){
-  const now=Date.now();price=p;lastTick=now;
+function uni(){
+  if(S.cfg.all)return top.length?top:CUR.map(x=>x[0]);
+  return [...CUR,...TRAD].map(x=>x[0]).concat(S.cfg.custom).filter(s=>S.cfg.sel[s]);
+}
+async function poll(){
+  if(polling)return;polling=true;
+  for(let i=0;i<2;i++){const j=(feed+i)%2;
+    try{const d=await(await tf(FEEDS[j])).json();if(Array.isArray(d)&&d.length){feed=j;ingest(d);polling=false;return}}catch(e){}}
+  setSt('Prix indisponibles (réseau)',false);polling=false;
+}
+async function loadTop(){
+  try{const d=await(await tf('https://fapi.binance.com/fapi/v1/ticker/24hr')).json();
+    if(Array.isArray(d)){top=d.filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume).slice(0,40).map(x=>x.symbol);topT=Date.now()}}catch(e){}
+}
+function ingest(d){
+  const now=Date.now();P={};
+  for(const x of d)if(/USDT$/.test(x.symbol))P[x.symbol]=+x.price;
+  const want=new Set([...uni(),...S.pos.map(p=>p.sym)]);
+  for(const s of want){const p=P[s];if(!p)continue;(H[s]=H[s]||[]).push(p);if(H[s].length>130)H[s].shift()}
+  if(S.cfg.all&&now-topT>6e5){topT=now;loadTop()}
+  setSt(feed?'Prix spot (secours)':'En direct',true);
+  if(!built){built=true;buildList();psum()}
+  cycle(now);render();save();
+}
+
+function cycle(now){
   const d=new Date().toISOString().slice(0,10);
   if(S.dayKey!==d){S.dayKey=d;S.dayStart=eq();S.halted=false}
-  const P=S.pos;
-  if(P){
-    P.fund+=P.notional*FUND*Math.min(now-(P.ft||now),3e5)*P.side;P.ft=now;
-    if(P.side>0?p<=P.liq:p>=P.liq)close(P.liq,'Liquidation',true);
-    else{const r=(p-P.entry)/P.entry*P.side;
-      if(r<=-S.cfg.sl/100)close(p,'Stop-loss');else if(r>=S.cfg.tp/100)close(p,'Take-profit');
-      else if(S.cfg.mode==='scalp'&&now-P.t>6e4)close(p,'Durée max')}
+  for(const p of [...S.pos]){const px=P[p.sym];if(px)manage(p,px,now)}
+  if(!S.halted&&eq()<S.dayStart*.95){
+    S.halted=true;for(const p of [...S.pos])close(p,P[p.sym]||p.entry,'Perte max du jour');
+    think('Perte de 5 % atteinte aujourd’hui : trading en pause jusqu’à demain.');
   }
-  if(!S.halted&&eq()<S.dayStart*.95){S.halted=true;close(p,'Perte max du jour')}
-  if(closed){closes.push(p);if(closes.length>200)closes.shift();if(S.cfg.mode==='trend')signal()}
-  if(S.cfg.mode==='scalp'&&now-lastSample>5000){lastSample=now;samples.push(p);if(samples.length>60)samples.shift();scalp()}
   if(now-lastHist>15000){lastHist=now;S.hist.push(eq());if(S.hist.length>200)S.hist.shift()}
-  render();save();
+  if(S.cfg.on&&!S.halted&&now>S.pause)hunt(now);
 }
-function signal(){
-  const n=closes.length;if(n<25)return;
-  const a=ema(closes,9),b=ema(closes,21);
-  const up=a[n-2]<=b[n-2]&&a[n-1]>b[n-1],dn=a[n-2]>=b[n-2]&&a[n-1]<b[n-1];
-  if(!up&&!dn)return;
-  const side=up?1:-1;
-  if(S.pos&&S.pos.side!==side)close(price,'Signal inverse');
-  open(side);
-}
-function scalp(){
-  const n=samples.length;if(n<6)return;
-  const a=ema(samples,3),b=ema(samples,8),side=a[n-1]>=b[n-1]?1:-1;
-  if(S.pos&&S.pos.side!==side)close(price,'Retournement');
-  open(side);
-}
-function open(side){
-  if(S.pos||S.halted||!S.cfg.on||!price)return;
-  const m=S.bal*.2,lev=+S.cfg.lev,notional=m*lev,e=price*(1+side*SLIP);
-  S.pos={side,entry:e,notional,margin:m,lev,efee:notional*FEE,fund:0,ft:Date.now(),t:Date.now(),
-    liq:side>0?e*(1-1/lev+MM):e*(1+1/lev-MM)};
-}
-function close(px,why,liq){
-  const P=S.pos;if(!P)return;
-  const fill=liq?px:px*(1-P.side*SLIP),qty=P.notional/P.entry;
-  let gross=(fill-P.entry)*qty*P.side;const fee=liq?0:qty*fill*FEE;
-  if(liq)gross=-P.margin;
-  const net=gross-fee-P.efee-P.fund;
-  S.bal+=net;S.gross+=gross;S.fees+=fee+P.efee;S.fund+=P.fund;S.n++;if(net>0)S.wins++;
-  S.log.unshift({side:P.side,lev:P.lev,sym:S.cfg.sym,net,why});S.log=S.log.slice(0,30);S.pos=null;
+function manage(p,px,now){
+  p.fund+=p.notional*FUND*Math.min(now-p.ft,3e5)*p.side;p.ft=now;
+  if(p.side>0?px<=p.liq:px>=p.liq)return close(p,p.liq,'Liquidation',true);
+  const r=(px-p.entry)/p.entry*p.side;
+  if(r>=p.sd&&p.stopR<.3*p.sd)p.stopR=.3*p.sd;
+  if(r<=p.stopR)return close(p,px,p.stopR>0?'Stop suiveur (gain protégé)':'Stop-loss');
+  if(r>=p.tp)return close(p,px,'Objectif atteint');
+  if(now-p.t>6e5)return close(p,px,'Temps écoulé');
+  const f=feat(H[p.sym]||[]),g=f&&signal(f);
+  if(g&&g.dir!==p.side&&g.score>=1.6)close(p,px,'Le marché se retourne');
 }
 
+function feat(a){
+  const n=a.length;if(n<20)return null;
+  const p=a[n-1],L=Math.min(n-1,100),M=Math.min(n-1,40),X=Math.min(n-1,10),r=k=>p/a[n-1-k]-1;
+  let sum=0,sq=0,path=0,mean=0;
+  for(let i=n-L;i<n;i++){const x=a[i]/a[i-1]-1;sum+=x;sq+=x*x;path+=Math.abs(a[i]-a[i-1]);mean+=a[i]}
+  mean/=L;
+  const sH=Math.max(Math.sqrt(Math.max(sq/L-(sum/L)**2,0))*Math.sqrt(60),1e-5);
+  return{p,rs:r(X),rm:r(M),rl:r(L),sH,er:path?Math.abs(p-a[n-1-L])/path:0,dev:p/mean-1};
+}
+const wt=s=>{const t=S.st[s];return t.n<6?1:Math.max(.4,Math.min(1.6,1+t.avg/.0015))};
+function signal(f){
+  let b=null;const m=.5*f.rm+.3*f.rl+.2*f.rs;
+  if(f.er>.3&&Math.sign(f.rs)===Math.sign(f.rm)&&Math.sign(f.rm)===Math.sign(f.rl)&&Math.abs(m)/f.sH>.8)
+    b={dir:Math.sign(m),edge:.5*Math.abs(m),strat:'trend',why:`tendance ${m>0?'haussière':'baissière'} régulière (efficacité ${Math.round(f.er*100)} %)`};
+  else if(f.er<.25&&Math.abs(f.dev)/f.sH>1.8)
+    b={dir:-Math.sign(f.dev),edge:.5*Math.abs(f.dev),strat:'rev',why:`prix ${f.dev>0?'trop haut':'trop bas'} sans tendance, retour vers la moyenne attendu`};
+  if(b)b.score=b.edge/(COST*1.3)*wt(b.strat);
+  return b;
+}
+function hunt(now){
+  if(S.pos.length>=5)return;
+  const c=[];
+  for(const s of uni()){
+    if(S.pos.some(p=>p.sym===s)||!P[s]||(S.cool[s]||0)>now)continue;
+    const f=feat(H[s]||[]);if(!f)continue;
+    const g=signal(f);if(g&&g.score>=1.2)c.push({s,f,g});
+  }
+  c.sort((a,b)=>b.g.score-a.g.score);
+  for(const x of c){if(S.pos.length>=5)break;open(x,eq(),now)}
+}
+function open({s,f,g},E,now){
+  const sd=Math.max(.0015,Math.min(.015,2.2*f.sH));
+  const cap=Math.min(+S.cfg.maxLev,(TSET.has(s)||S.cfg.custom.includes(s))?5:10);
+  let notional=E*S.cfg.risk/100/sd;
+  const lev=Math.max(1,Math.min(cap,Math.ceil(notional/(E*.2))));
+  notional=Math.min(notional,E*.2*lev);
+  const margin=notional/lev;
+  if(S.pos.reduce((a,p)=>a+p.margin,0)+margin>E*.7)return;
+  const e=f.p*(1+g.dir*SLIP);
+  S.pos.push({sym:s,side:g.dir,entry:e,notional,margin,lev,efee:notional*FEE,fund:0,ft:now,t:now,sd,tp:1.6*sd,stopR:-sd,strat:g.strat,
+    liq:g.dir>0?e*(1-1/lev+MM):e*(1+1/lev-MM)});
+  think(`${g.dir>0?'Achète (long)':'Vend (short)'} ${nm(s)} ×${lev} : ${g.why}. Gain attendu ≈ ${fm(g.edge*100)} % pour ${fm(COST*100)} % de frais. Stop à ${fm(sd*100)} %.`);
+}
+function close(p,px,why,liq){
+  const i=S.pos.indexOf(p);if(i<0)return;S.pos.splice(i,1);
+  const fill=liq?px:px*(1-p.side*SLIP),qty=p.notional/p.entry;
+  let gross=(fill-p.entry)*qty*p.side;const fee=liq?0:qty*fill*FEE;
+  if(liq)gross=-p.margin;
+  const net=gross-fee-p.efee-p.fund;
+  S.bal+=net;S.gross+=gross;S.fees+=fee+p.efee;S.fund+=p.fund;S.n++;if(net>0)S.wins++;
+  const t=S.st[p.strat],rr=net/p.notional;t.avg=t.n?t.avg*.8+rr*.2:rr;t.n++;
+  S.loss=net>0?0:S.loss+1;S.cool[p.sym]=Date.now()+(net>0?6e4:3e5);
+  S.log.unshift({sym:p.sym,side:p.side,lev:p.lev,net,why});S.log=S.log.slice(0,30);
+  think(`Ferme ${nm(p.sym)} (${why}) : ${sg(net)} USDT net.`);
+  if(S.loss>=5){S.pause=Date.now()+3e5;S.loss=0;think('5 pertes d’affilée : pause de 5 minutes pour réévaluer.')}
+}
+function think(m){S.th.unshift({t:new Date().toTimeString().slice(0,8),m});S.th=S.th.slice(0,12)}
+const unreal=p=>(P[p.sym]?(P[p.sym]-p.entry)/p.entry*p.notional*p.side:0)-p.efee-p.fund;
+const eq=()=>S.bal+S.pos.reduce((a,p)=>a+unreal(p),0);
+
 function render(){
-  const E=eq(),net=E-START;
-  $('px').textContent=price?f(price,price<1000?3:1):'–';
-  $('eq').textContent=f(E);
+  const E=eq(),net=E-START,u=uni();
+  const nmax=Math.max(0,...u.map(s=>(H[s]||[]).length));
+  $('px').textContent=!Object.keys(P).length?'En attente des prix…':nmax<20?`Apprentissage ${Math.round(nmax/20*100)} %`:`${u.length} produits surveillés`;
+  $('eq').textContent=fm(E);
   $('net').innerHTML=`Gain net : <span class="${cl(net)}">${sg(net)} (${sg(net/START*100)} %)</span>`;
   $('gr').textContent=sg(S.gross);$('gr').className='v '+cl(S.gross);
-  $('fe').textContent=f(-S.fees);$('fu').textContent=sg(-S.fund);
-  $('nt').textContent=S.n;$('wr').textContent=S.n?f(S.wins/S.n*100,0)+' %':'–';
-  $('bs').textContent=S.halted?'Pause (perte max)':S.cfg.on?'Actif':'Arrêté';
-  $('go').textContent=S.cfg.on?'Arrêter le bot':'Démarrer le bot';$('go').className=S.cfg.on?'off':'';
-  const P=S.pos;
-  $('pos').innerHTML=P?`<div class="row"><b>${P.side>0?'Long':'Short'} ${S.cfg.sym.slice(0,3).toUpperCase()} x${P.lev}</b><b class="${cl(unreal())}">${sg(unreal())}</b></div>
-   <div class="small">Entrée ${f(P.entry)} · Liquidation ${f(P.liq)} · Marge ${f(P.margin)} USDT</div>`:'<div class="lbl">Aucune position ouverte</div>';
-  if(S.log.length)$('log').innerHTML=S.log.map(t=>`<div><span>${t.side>0?'Long':'Short'} ${t.sym.slice(0,3).toUpperCase()} x${t.lev} <span class="lbl">${t.why}</span></span><b class="${cl(t.net)}">${sg(t.net)}</b></div>`).join('');
+  $('fe').textContent=fm(-S.fees);$('fu').textContent=sg(-S.fund);
+  $('nt').textContent=S.n;$('wr').textContent=S.n?fm(S.wins/S.n*100,0)+' %':'–';
+  $('bs').textContent=S.halted?'Pause (perte max)':!S.cfg.on?'Arrêté':Date.now()<S.pause?'Pause (pertes)':'Actif';
+  $('go').textContent=S.cfg.on?'Arrêter le trader':'Démarrer le trader';$('go').className=S.cfg.on?'off':'';
+  $('pos').innerHTML=S.pos.length?S.pos.map(p=>{const v=unreal(p);return `<div><div class="row"><b>${p.side>0?'Long':'Short'} ${nm(p.sym)} ×${p.lev}</b><b class="${cl(v)}">${sg(v)}</b></div><div class="small">Entrée ${px2(p.entry)} · stop ${fm(p.sd*100)} % · liquidation ${px2(p.liq)} · marge ${fm(p.margin)}</div></div>`}).join(''):'<div class="lbl">Aucune position ouverte</div>';
+  $('th').innerHTML=S.th.length?S.th.map(t=>`<div><span class="lbl">${t.t}</span> ${t.m}</div>`).join(''):'<div class="lbl">Le trader observe le marché…</div>';
+  if(S.log.length)$('log').innerHTML=S.log.map(t=>`<div><span>${t.side>0?'Long':'Short'} ${nm(t.sym)} ×${t.lev} <span class="lbl">${t.why}</span></span><b class="${cl(t.net)}">${sg(t.net)}</b></div>`).join('');
   const h=S.hist;
   if(h.length>1){const lo=Math.min(...h),hi=Math.max(...h),r=(hi-lo)||1;
     $('spark').innerHTML=`<polyline fill="none" stroke="#f2b84b" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>(i/(h.length-1)*300).toFixed(1)+','+(52-(v-lo)/r*48).toFixed(1)).join(' ')}"/>`}
 }
-
-$('sym').value=S.cfg.sym;$('lev').value=S.cfg.lev;$('mode').value=S.cfg.mode;$('sl').value=S.cfg.sl;$('tp').value=S.cfg.tp;
-$('sym').onchange=e=>{if(S.pos){e.target.value=S.cfg.sym;alert('Ferme d’abord la position ouverte (stop-loss ou take-profit).');return}S.cfg.sym=e.target.value;samples=[];save();connect()};
-$('mode').onchange=e=>{S.cfg.mode=e.target.value;save()};
-$('lev').onchange=e=>{S.cfg.lev=+e.target.value;save()};
-$('sl').onchange=e=>{S.cfg.sl=Math.max(.05,+e.target.value||.3);save()};
-$('tp').onchange=e=>{S.cfg.tp=Math.max(.05,+e.target.value||.5);save()};
+function psum(){$('psum').textContent='Produits autorisés : '+(S.cfg.all?'tous':uni().length+' choisi(s)')}
+function buildList(){
+  const row=(s,n)=>{const ok=P[s];return `<label class="ck"><input type="checkbox" data-s="${s}" ${S.cfg.sel[s]?'checked':''} ${ok?'':'disabled'}> ${n}${ok?'':' (indisponible)'}</label>`};
+  const grp=(a,t)=>`<div class="lbl" style="margin:8px 0 2px">${t}</div>`+a.map(x=>row(x[0],x[1])).join('');
+  $('plist').innerHTML=`<label class="ck"><input type="checkbox" id="all" ${S.cfg.all?'checked':''}> <b>Tous</b> (les 40 contrats les plus échangés)</label>`
+    +grp(CUR,'Cryptomonnaies')+grp(TRAD,'Actions, or, argent')+(S.cfg.custom.length?grp(S.cfg.custom.map(s=>[s,nm(s)]),'Ajoutés par toi'):'');
+  for(const c of $('plist').querySelectorAll('input[data-s]'))c.onchange=()=>{S.cfg.sel[c.dataset.s]=c.checked?1:0;save();psum()};
+  $('all').onchange=e=>{S.cfg.all=e.target.checked?1:0;if(S.cfg.all&&!top.length)loadTop();save();psum()};
+}
+$('add').onclick=()=>{
+  let s=$('cu').value.trim().toUpperCase().replace(/[^A-Z0-9]/g,'');if(!s)return;if(!/USDT$/.test(s))s+='USDT';
+  if(!P[s]){alert('Contrat introuvable sur Binance Futures : '+s);return}
+  if(!S.cfg.custom.includes(s)&&![...CUR,...TRAD].some(x=>x[0]===s))S.cfg.custom.push(s);
+  S.cfg.sel[s]=1;$('cu').value='';save();buildList();psum();
+};
+$('lev').value=S.cfg.maxLev;$('risk').value=S.cfg.risk;
+$('lev').onchange=e=>{S.cfg.maxLev=+e.target.value;save()};
+$('risk').onchange=e=>{S.cfg.risk=+e.target.value;save()};
 $('go').onclick=()=>{S.cfg.on=!S.cfg.on;save();render()};
 $('rs').onclick=()=>{if(confirm('Remettre le simulateur à zéro ?')){const c=S.cfg;S=def();S.cfg=c;S.cfg.on=false;save();render()}};
-render();connect();
+psum();render();poll();setInterval(poll,3000);if(S.cfg.all)loadTop();
 </script>
 </body>
 </html>
