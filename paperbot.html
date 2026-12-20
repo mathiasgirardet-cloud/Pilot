@@ -100,7 +100,7 @@ async function hist(){
 async function connect(){
   if(busy)return;busy=true;
   if(ws){ws.onclose=null;ws.onmessage=null;try{ws.close()}catch(e){}}
-  setSt('Connexion… (essai '+(urlIdx%3+1)+'/3)',false);samples=[];
+  setSt('Connexion… (essai '+(urlIdx%3+1)+'/3)',false);
   await hist();
   ws=new WebSocket(URLS[urlIdx%3]+S.cfg.sym+'@kline_1m');
   ws.onopen=()=>setSt('Connecté, attente des prix…',false);
@@ -149,7 +149,7 @@ function signal(){
   open(side);
 }
 function scalp(){
-  const n=samples.length;if(n<10)return;
+  const n=samples.length;if(n<6)return;
   const a=ema(samples,3),b=ema(samples,8),side=a[n-1]>=b[n-1]?1:-1;
   if(S.pos&&S.pos.side!==side)close(price,'Retournement');
   open(side);
@@ -190,7 +190,7 @@ function render(){
 }
 
 $('sym').value=S.cfg.sym;$('lev').value=S.cfg.lev;$('mode').value=S.cfg.mode;$('sl').value=S.cfg.sl;$('tp').value=S.cfg.tp;
-$('sym').onchange=e=>{if(S.pos){e.target.value=S.cfg.sym;alert('Ferme d’abord la position ouverte (stop-loss ou take-profit).');return}S.cfg.sym=e.target.value;save();connect()};
+$('sym').onchange=e=>{if(S.pos){e.target.value=S.cfg.sym;alert('Ferme d’abord la position ouverte (stop-loss ou take-profit).');return}S.cfg.sym=e.target.value;samples=[];save();connect()};
 $('mode').onchange=e=>{S.cfg.mode=e.target.value;save()};
 $('lev').onchange=e=>{S.cfg.lev=+e.target.value;save()};
 $('sl').onchange=e=>{S.cfg.sl=Math.max(.05,+e.target.value||.3);save()};
