@@ -7,6 +7,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="PaperBot">
 <meta name="theme-color" content="#101820">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="apple-touch-icon" href="icon.png">
 <title>PaperBot – trader autonome (simulation)</title>
 <style>
 :root{color-scheme:dark;--bg:#101820;--card:#172431;--line:#243546;--tx:#eaf0f6;--mu:#8fa1b3;--up:#5fd4c4;--dn:#ff7a6b;--am:#f2b84b}
@@ -28,7 +30,7 @@ h1{font-size:17px;margin:0;font-weight:650}
 svg{width:100%;height:56px;display:block;margin-top:6px}
 .ctl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 label{display:block;font-size:12.5px;color:var(--mu)}
-select,input[type=text]{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
+select,input[type=text],input[type=password],input[type=number]{width:100%;margin-top:4px;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:10px;padding:10px;font-size:16px}
 details{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;margin-top:4px}
 summary{font-size:16px}
 .ck{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:15px;color:var(--tx)}
@@ -41,11 +43,52 @@ button.sm{width:auto;margin:0;padding:10px 14px;font-size:15px}
 .log div{display:flex;justify-content:space-between}
 .log div:first-child,.th div:first-child,.pl>div:first-child{border-top:0}
 .small{font-size:12px;color:var(--mu);line-height:1.5}
+
+html{-webkit-text-size-adjust:100%}
+body{overscroll-behavior:none;-webkit-tap-highlight-color:transparent;touch-action:manipulation;padding-bottom:calc(env(safe-area-inset-bottom) + 92px)}
+header{align-items:center}
+.hr{display:flex;align-items:center;gap:8px}
+.gear{width:auto;margin:0;padding:6px;background:none;color:var(--mu);line-height:0;border-radius:10px}
+.gear svg{width:22px;height:22px;margin:0}
+.view{display:none}.view.on{display:block}
+nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:flex;justify-content:center;background:rgba(16,24,32,.94);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);padding:6px 10px calc(env(safe-area-inset-bottom) + 4px)}
+nav .in{display:flex;width:100%;max-width:520px}
+nav button{flex:1;width:auto;margin:0;background:none;color:var(--mu);font-size:11.5px;font-weight:600;padding:6px 2px;border-radius:10px;display:flex;flex-direction:column;align-items:center;gap:3px}
+nav button.on{color:var(--am)}
+nav svg{width:24px;height:24px;margin:0}
+.seg{display:flex;gap:6px;margin-top:6px}
+.seg button{margin:0;flex:1;background:var(--bg);color:var(--mu);border:1px solid var(--line);font-size:14px;padding:10px;font-weight:600}
+.seg button.on{background:var(--am);color:#2a1d00;border-color:var(--am)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:10px}
+.chip{width:auto;margin:0;padding:6px 10px;font-size:13px;font-weight:600;background:var(--bg);color:var(--tx);border:1px solid var(--line);border-radius:999px;display:inline-flex;align-items:center;gap:6px}
+.chip i,.dot{width:9px;height:9px;border-radius:50%;display:inline-block;margin:0 6px 0 0}
+.chip i{margin:0}
+.chip.off{opacity:.4}
+svg.dsvg{width:160px;height:160px;margin:6px auto 0}
+.ar{display:grid;grid-template-columns:1.3fr 1fr .8fr;gap:6px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.ar:first-child{border-top:0}.ar .r{text-align:right}
+.chat{max-height:340px;overflow:auto;display:flex;flex-direction:column;gap:8px;margin:6px 0}
+.b{padding:9px 11px;border-radius:12px;font-size:14.5px;max-width:92%;white-space:pre-wrap}
+.b.u{align-self:flex-end;background:#2a3f55}
+.b.a{align-self:flex-start;background:var(--bg);border:1px solid var(--line)}
+.sug{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.sug button{width:auto;margin:0;padding:6px 10px;font-size:12.5px;font-weight:500;background:var(--bg);color:var(--mu);border:1px solid var(--line);border-radius:999px}
 </style>
 </head>
 <body>
-<header><h1>PaperBot · trader autonome</h1><span id="st">Connexion…</span></header>
-
+<header><h1 id="ttl">Trader autonome</h1><div class="hr"><span id="st">Connexion…</span><button class="gear" id="gear" aria-label="Paramètres"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3h0a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5h0a1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8v0a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button></div></header>
+<section class="view" id="v-acc">
+<div class="seg" style="margin:0 0 10px"><button id="asB">Binance</button><button id="asS">Fictif</button></div>
+<div id="acConn" class="card" style="display:none"><div class="lbl" style="margin-bottom:6px">Compte Binance non connecté</div><div class="small">Connecte ton compte en lecture seule pour voir tes actifs, leur répartition et tes positions futures. Les clés restent sur cet iPhone.</div><button id="acSet">Ouvrir les paramètres</button></div>
+<div id="acDash">
+<div class="card hero"><div class="row"><span class="lbl" id="acSrc">–</span><span class="lbl" id="acUp">–</span></div><div class="big" id="acTot">–</div><div id="acSub" class="lbl"></div></div>
+<div class="card"><div class="row"><span class="lbl">Répartition</span><span class="lbl">touche un actif pour l'inclure ou l'exclure</span></div><svg class="dsvg" id="donut" viewBox="0 0 140 140"></svg><div class="chips" id="chips"></div></div>
+<div class="card"><div class="lbl" style="margin-bottom:6px">Détail des actifs</div><div id="acRows"></div></div>
+<div class="card"><div class="lbl" style="margin-bottom:6px" id="acPT">Positions</div><div class="pl" id="acPos"></div></div>
+<button class="ghost" id="acRef">Actualiser</button>
+</div></section>
+<section class="view on" id="v-bot">
+<div class="card" id="rbadge" style="display:none;border:1px solid var(--am)"><div class="lbl" style="color:var(--am)">Mode réel sélectionné · en préparation</div><div class="small">Aucun ordre n'est envoyé à Binance : la simulation continue exactement comme en mode fictif.</div></div>
 <div class="card hero">
   <div class="row"><span class="lbl">Équité virtuelle (USDT)</span><span class="lbl" id="px">–</span></div>
   <div class="big" id="eq">1 000,00</div>
@@ -66,11 +109,6 @@ button.sm{width:auto;margin:0;padding:10px 14px;font-size:15px}
 
 <div class="card"><div class="lbl" style="margin-bottom:6px">Ce que pense le trader</div><div class="th" id="th"></div></div>
 
-<div class="card"><div class="lbl" style="margin-bottom:6px">Entraînement et stratégies apprises</div>
-  <div class="small" id="bt">Pas encore entraîné sur l'historique. Les gains moyens ci-dessous sont par trade, par régime de marché et par stratégie.</div>
-  <div class="th" id="stat" style="margin-top:6px"></div>
-  <button class="ghost" id="hb">Entraîner sur l'historique Binance</button></div>
-
 <div class="card">
   <label>Produits autorisés
     <details><summary id="psum">Produits autorisés</summary><div id="plist" class="lbl">Chargement des produits…</div></details>
@@ -80,28 +118,70 @@ button.sm{width:auto;margin:0;padding:10px 14px;font-size:15px}
     <label>Levier maximum<select id="lev"><option>3</option><option>5</option><option>10</option></select></label>
     <label>Risque par trade<select id="risk"><option value="0.5">0,5 % du capital</option><option value="1">1 % du capital</option><option value="2">2 % du capital</option></select></label>
     <label style="grid-column:1/-1">Stratégies<select id="mode"><option value="both">Rapide + tendance lente</option><option value="slow">Tendance lente seule (la mieux documentée)</option><option value="fast">Rapide seule</option></select></label>
-    <label style="grid-column:1/-1">Sélectivité<select id="thr"><option value="1.2">Prudent : peu de trades, meilleures occasions seulement</option><option value="0.8">Équilibré</option><option value="0.5">Actif : beaucoup de trades, gain attendu plus faible</option></select></label>
+    <label style="grid-column:1/-1">Sélectivité<select id="thr"><option value="1.6">Très prudent : très peu de trades</option><option value="1.2">Prudent : peu de trades, meilleures occasions seulement</option><option value="0.8">Équilibré</option><option value="0.5">Actif : beaucoup de trades, gain attendu plus faible</option></select></label>
   </div>
   <button id="go">Démarrer le trader</button>
-  <button class="ghost" id="rs">Remettre à 1 000 USDT</button>
+  <button class="ghost" id="rs">Remettre le simulateur à zéro</button>
 </div>
 
 <div class="card"><div class="lbl" style="margin-bottom:6px">Derniers trades</div><div class="log" id="log"><div class="lbl">Aucun trade pour l'instant</div></div></div>
 
-<p class="small">Le trader surveille les produits cochés, mesure tendance, volatilité et retour à la moyenne, n'entre que si le gain attendu dépasse nettement les frais, choisit lui-même sens, taille et levier (plus haut quand le marché est calme, plus bas quand il s'agite), protège ses gains avec un stop suiveur et apprend de ses résultats. Frais 0,05 % par ordre, slippage 0,02 %, funding 0,01 % / 8 h, pause si perte de 5 % dans la journée. Il ne tourne que si cette page reste ouverte et l'écran allumé. Simulation : aucun ordre réel, aucun gain garanti.</p>
+<p class="small">Le trader surveille les produits cochés, mesure tendance, volatilité et retour à la moyenne, n'entre que si le gain attendu dépasse nettement les frais, choisit lui-même sens, taille et levier (plus haut quand le marché est calme, plus bas quand il s'agite), protège ses gains avec un stop suiveur et apprend de ses résultats. Frais 0,05 % par ordre, slippage 0,02 %, funding 0,01 % / 8 h, pause si perte de 5 % dans la journée. Il ne tourne que si l'app est ouverte ; à la reprise, il rejoue les stops manqués sur les bougies de 1 min. Simulation : aucun ordre réel, aucun gain garanti.</p>
 
+</section>
+<section class="view" id="v-learn">
+<div class="card"><div class="lbl" style="margin-bottom:6px">Apprendre de ses erreurs</div><div class="small" id="lsum"></div><div class="th" id="lessons" style="margin-top:6px"></div><button class="ghost" id="bl">Analyser mes erreurs maintenant</button><div class="small" id="lflash" style="margin-top:6px"></div></div>
+<div class="card"><div class="lbl" style="margin-bottom:6px">Entraînement et stratégies apprises</div>
+  <div class="small" id="bt">Pas encore entraîné sur l'historique. Les gains moyens ci-dessous sont par trade, par régime de marché et par stratégie.</div>
+  <div class="th" id="stat" style="margin-top:6px"></div>
+  <button class="ghost" id="hb">Entraîner sur l'historique Binance</button></div>
+
+
+<div class="card"><div class="lbl" style="margin-bottom:6px">Réglages du trader</div><div class="ctl" style="margin-top:10px">
+    <label>Levier maximum<select id="lev2"><option>3</option><option>5</option><option>10</option></select></label>
+    <label>Risque par trade<select id="risk2"><option value="0.5">0,5 % du capital</option><option value="1">1 % du capital</option><option value="2">2 % du capital</option></select></label>
+    <label style="grid-column:1/-1">Stratégies<select id="mode2"><option value="both">Rapide + tendance lente</option><option value="slow">Tendance lente seule (la mieux documentée)</option><option value="fast">Rapide seule</option></select></label>
+    <label style="grid-column:1/-1">Sélectivité<select id="thr2"><option value="1.6">Très prudent : très peu de trades</option><option value="1.2">Prudent : peu de trades, meilleures occasions seulement</option><option value="0.8">Équilibré</option><option value="0.5">Actif : beaucoup de trades, gain attendu plus faible</option></select></label>
+  </div><div class="small" style="margin-top:8px">Ce sont les mêmes réglages que dans l'onglet Trader autonome.</div></div>
+<div class="card"><div class="lbl" style="margin-bottom:6px">Parler au trader</div><div class="chat" id="chat"></div><div class="sug" id="sug"></div><div class="row" style="gap:8px"><input id="cin" type="text" placeholder="Une question, un conseil, un ordre…" autocomplete="off" style="margin:0"><button class="sm" id="csend">Envoyer</button></div><div class="small" id="cmode" style="margin-top:6px"></div></div>
+</section>
+<section class="view" id="v-set">
+<div class="card"><div class="lbl">Mode de trading</div><div class="seg"><button class="on" id="mF">Fictif</button><button id="mR">Réel <span class="small">(bientôt)</span></button></div><div class="small" id="mNote" style="margin-top:8px">Mode fictif actif : aucun ordre n'est envoyé à Binance.</div>
+<div id="rPanel" style="display:none;margin-top:10px;opacity:.55">
+<div class="lbl">Mode réel · en préparation (non fonctionnel)</div>
+<label style="margin-top:8px">Capital maximum engagé (USDT)<input type="number" disabled placeholder="ex. 100"></label>
+<label style="margin-top:8px">Perte maximale avant arrêt total (%)<input type="number" disabled placeholder="ex. 10"></label>
+<label class="ck"><input type="checkbox" disabled> Je comprends que je peux perdre tout le capital engagé</label>
+<button disabled style="opacity:.6">Activer le mode réel (indisponible)</button>
+<div class="small" style="margin-top:6px">Ces réglages sont là pour préparer la suite. Pour l'instant ils ne font rien et l'app n'envoie aucun ordre.</div>
+</div></div>
+<div class="card" style="opacity:.8"><div class="lbl">Fonctionnement 24 h/24 · en préparation</div>
+<label style="margin-top:8px">Adresse de ton serveur<input type="text" disabled placeholder="https://mon-serveur.exemple"></label>
+<button class="ghost" disabled>Connecter le serveur (indisponible)</button>
+<div class="small" style="margin-top:6px">Non fonctionnel pour l'instant : le trader tourne uniquement dans cette app, tant qu'elle est ouverte.</div></div>
+<div class="card"><div class="lbl">Somme de départ (fictif)</div><div class="row" style="gap:8px;margin-top:6px"><input id="stI" type="number" inputmode="decimal" min="10" step="100" style="margin:0"><button class="sm" id="stB">Appliquer</button></div><div class="small" style="margin-top:6px">Remet le simulateur à zéro avec ce capital, en USDT.</div></div>
+<div class="card"><div class="lbl">Compte Binance (lecture seule)</div><div class="small" style="margin:6px 0">Dans Binance, ouvre Gestion des API et crée une clé avec seulement « Activer la lecture » (ni trading, ni retrait). Évite la restriction par adresse IP : ton IP mobile change. Une clé qui autorise les retraits est refusée. Les clés restent dans la mémoire de cet iPhone et ne vont qu'à Binance.</div>
+<label>Clé API<input id="bkey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<label style="margin-top:8px">Clé secrète<input id="bsec" type="password" autocomplete="off" autocapitalize="off" spellcheck="false"></label>
+<button id="bcon">Connecter</button><button class="ghost" id="bforget">Oublier la clé</button><div class="small" id="bmsg" style="margin-top:8px"></div></div>
+<div class="card"><div class="lbl">Fonctionnement continu</div><label class="ck"><input type="checkbox" id="kaw"> Garder l'écran allumé quand le trader tourne</label><div class="small" id="wkst"></div><div class="small" style="margin-top:6px">Une page web ne peut pas tourner quand l'iPhone est verrouillé. À la réouverture, le trader rejoue les stops et liquidations manqués sur les bougies de 1 min. Pour un fonctionnement 24 h/24, il faudra un petit serveur.</div></div>
+<div class="card"><div class="lbl">Assistant Claude (optionnel)</div><div class="small" style="margin:6px 0">Avec ta propre clé API Anthropic, le chat de l'onglet Apprentissage répond à toutes tes questions. Tes messages et un résumé de l'état du simulateur sont alors envoyés à Anthropic (usage facturé sur ton compte).</div>
+<label>Clé API Anthropic<input id="akey" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="sk-ant-…"></label>
+<button id="asave">Enregistrer</button><button class="ghost" id="aforget">Oublier la clé</button><div class="small" id="amsg" style="margin-top:8px"></div></div>
+</section>
+<nav><div class="in"><button data-t="acc"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="6" width="18" height="13" rx="3"/><path d="M3 10h18"/><circle cx="16.5" cy="14.5" r="1.2"/></svg>Mon compte</button><button data-t="bot" class="on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 17l5-6 4 3 6-8"/><path d="M15 6h3v3"/><path d="M3 21h18"/></svg>Trader autonome</button><button data-t="learn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/></svg>Apprentissage</button></div></nav>
 <script>
 const $=id=>document.getElementById(id);
-const FEE=.0005,SLIP=.0002,FUND=.0001/(8*3600e3),MM=.005,START=1000,COST=2*(FEE+SLIP);
+const FEE=.0005,SLIP=.0002,FUND=.0001/(8*3600e3),MM=.005,START0=1000,COST=2*(FEE+SLIP);
 let CS=COST,VM=.002;
 const CUR=[['BTCUSDT','Bitcoin'],['ETHUSDT','Ethereum'],['SOLUSDT','Solana'],['BNBUSDT','BNB'],['XRPUSDT','XRP'],['DOGEUSDT','Dogecoin'],['ADAUSDT','Cardano'],['AVAXUSDT','Avalanche'],['LINKUSDT','Chainlink'],['DOTUSDT','Polkadot'],['LTCUSDT','Litecoin'],['TRXUSDT','Tron'],['SUIUSDT','Sui'],['NEARUSDT','Near'],['ATOMUSDT','Cosmos'],['TONUSDT','Toncoin'],['INJUSDT','Injective'],['1000PEPEUSDT','Pepe'],['1000SHIBUSDT','Shiba Inu']];
 const TRAD=[['TSLAUSDT','Tesla'],['MSTRUSDT','Strategy (MSTR)'],['AMZNUSDT','Amazon'],['COINUSDT','Coinbase'],['XAUUSDT','Or'],['XAGUSDT','Argent']];
 const TSET=new Set(TRAD.map(x=>x[0]));
 const FEEDS=['https://fapi.binance.com/fapi/v1/ticker/price','https://api.binance.com/api/v3/ticker/price'];
-const def=()=>({bal:START,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:[],hist:[],th:[],dayKey:'',dayStart:START,halted:false,pause:0,loss:0,cool:{},st:{},cfg:{sel:{BTCUSDT:1,ETHUSDT:1},all:0,custom:[],maxLev:3,risk:1,thr:1.2,mode:'both',on:false}});
+const def=(st0=START0)=>({start:st0,tr:[],lessons:[],pen:{},avoid:{},lastTick:0,raiseT:0,bal:st0,gross:0,fees:0,fund:0,n:0,wins:0,log:[],pos:[],hist:[],th:[],dayKey:'',dayStart:st0,halted:false,pause:0,loss:0,cool:{},st:{},cfg:{sel:{BTCUSDT:1,ETHUSDT:1},all:0,custom:[],maxLev:3,risk:1,thr:1.2,mode:'both',keepAwake:1,on:false}});
 function load(){try{const o=JSON.parse(localStorage.getItem('pb3')||'{}');const d=def();const r=Object.assign(d,o,{cfg:Object.assign(d.cfg,o.cfg||{})});if(!r.cfg.mig){r.cfg.maxLev=Math.min(r.cfg.maxLev,3);r.cfg.mig=1}return r}catch(e){return def()}}
 function save(){try{localStorage.setItem('pb3',JSON.stringify(S))}catch(e){}}
-let S=load(),P={},H={},topList=[],allList=[],V={},topT=0,feed=0,polling=false,built=false,lastHist=0;
+let S=load(),P={},H={},topList=[],allList=[],V={},CH={},topT=0,feed=0,polling=false,built=false,lastHist=0;
 const fm=(x,d=2)=>x.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
 const sg=x=>(x>0?'+':'')+fm(x);
 const cl=x=>x>0?'up':x<0?'dn':'';
@@ -118,13 +198,14 @@ function uni(){
 }
 async function poll(){
   if(polling)return;polling=true;
+  if(S.lastTick&&Date.now()-S.lastTick>15000&&S.pos.length){try{await catchUp()}catch(e){RT=0}}
   for(let i=0;i<2;i++){const j=(feed+i)%2;
     try{const d=await(await tf(FEEDS[j])).json();if(Array.isArray(d)&&d.length){feed=j;ingest(d);polling=false;return}}catch(e){}}
   setSt('Prix indisponibles (réseau)',false);polling=false;
 }
 async function loadTop(){
   try{const d=await(await tf('https://fapi.binance.com/fapi/v1/ticker/24hr')).json();
-    if(Array.isArray(d)){const u=d.filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume);V={};u.forEach(x=>V[x.symbol]=+x.quoteVolume);topList=u.slice(0,40).map(x=>x.symbol);allList=u.filter(x=>x.quoteVolume>=2e7).map(x=>x.symbol);topT=Date.now()}}catch(e){}
+    if(Array.isArray(d)){const u=d.filter(x=>/USDT$/.test(x.symbol)).sort((a,b)=>b.quoteVolume-a.quoteVolume);V={};u.forEach(x=>{V[x.symbol]=+x.quoteVolume;CH[x.symbol]=+x.priceChangePercent});topList=u.slice(0,40).map(x=>x.symbol);allList=u.filter(x=>x.quoteVolume>=2e7).map(x=>x.symbol);topT=Date.now()}}catch(e){}
 }
 function ingest(d){
   const now=Date.now();P={};
@@ -134,7 +215,7 @@ function ingest(d){
   if(now-topT>6e5){topT=now;loadTop()}
   setSt(feed?'Prix spot (secours)':'En direct',true);
   if(!built){built=true;buildList();psum();$('dl').innerHTML=Object.keys(P).map(s=>'<option value="'+s+'">').join('')}
-  cycle(now);render();save();
+  S.lastTick=now;cycle(now);render();save();
 }
 
 function cycle(now){
@@ -148,7 +229,7 @@ function cycle(now){
   if(now-lastHist>15000){lastHist=now;S.hist.push(eq());if(S.hist.length>200)S.hist.shift()}
   if(S.cfg.on&&!S.halted&&now>S.pause){if(S.cfg.mode!=='slow')hunt(now);if(S.cfg.mode!=='fast'){if(now-lastSlow>18e5){lastSlow=now;slowRefresh()}slowAct(now)}}
 }
-function manage(p,px,now){
+function manage(p,px,now,rp){
   if(p.strat==='slow'){p.fund+=p.notional*FUND*Math.min(now-p.ft,3e5)*p.side;p.ft=now;if(p.side>0?px<=p.liq:px>=p.liq)return closePos(p,p.liq,'Liquidation',true);if((px-p.entry)/p.entry*p.side<=p.stopR)return closePos(p,px,'Stop de sécurité (12 %)');return}
   p.fund+=p.notional*FUND*Math.min(now-p.ft,3e5)*p.side;p.ft=now;
   if(p.side>0?px<=p.liq:px>=p.liq)return closePos(p,p.liq,'Liquidation',true);
@@ -157,6 +238,7 @@ function manage(p,px,now){
   if(r<=p.stopR)return closePos(p,px,p.stopR>0?'Stop suiveur (gain protégé)':'Stop-loss');
   if(r>=p.tp)return closePos(p,px,'Objectif atteint');
   if(now-p.t>6e5)return closePos(p,px,'Temps écoulé');
+  if(rp)return;
   const f=feat(H[p.sym]||[]),g=f&&signal(f);
   if(g&&g.dir!==p.side&&g.score>=1.6)closePos(p,px,'Le marché se retourne');
 }
@@ -170,7 +252,7 @@ function feat(a){
   const sH=Math.max(Math.sqrt(Math.max(sq/L-(sum/L)**2,0))*Math.sqrt(60),1e-5);
   return{p,rs:r(X),rm:r(M),rl:r(L),sH,er:path?Math.abs(p-a[n-1-L])/path:0,dev:p/mean-1,hi,lo};
 }
-const wt=(s,r)=>{const t=S.st[r+':'+s];return !t||t.n<6?1:Math.max(.4,Math.min(1.6,1+t.avg/.0015))};
+const wt=(s,r)=>{const t=S.st[r+':'+s],b=(S.pen&&S.pen[r+':'+s])||1;return b*(!t||t.n<6?1:Math.max(.4,Math.min(1.6,1+t.avg/.0015)))};
 function signal(f){
   const reg=(f.er>.25?'T':'R')+(f.sH>VM?'v':'c'),m=.5*f.rm+.3*f.rl+.2*f.rs,C=[];
   if(f.er>.25&&Math.sign(f.rs)===Math.sign(f.rm)&&Math.sign(f.rm)===Math.sign(f.rl)&&Math.abs(m)/f.sH>.6)
@@ -190,7 +272,7 @@ function hunt(now){
   if(S.pos.length>=5){diag='5 positions ouvertes : j’attends une sortie.';return}
   const c=[];let best=null,calm=0,k=0;
   for(const s of uni()){
-    if(S.pos.some(p=>p.sym===s)||!P[s]||(S.cool[s]||0)>now)continue;
+    if(S.pos.some(p=>p.sym===s)||!P[s]||(S.cool[s]||0)>now||(S.avoid[s]||0)>now)continue;
     const f=feat(H[s]||[]);if(!f)continue;
     k++;calm+=f.sH;
     const g=signal(f);if(g)g.score/=slm(s);
@@ -203,6 +285,7 @@ function hunt(now){
   for(const x of c){if(S.pos.length>=5)break;openPos(x,eq(),now)}
 }
 function openPos({s,f,g},E,now){
+  if(S.pos.filter(p=>p.side===g.dir).length>=3)return;
   const sd=Math.max(.0015,Math.min(.015,2.2*f.sH));
   const cap=Math.min(+S.cfg.maxLev,(TSET.has(s)||S.cfg.custom.includes(s))?5:10,slm(s)>1?3:99);
   let notional=E*S.cfg.risk/100/sd;
@@ -223,21 +306,23 @@ function closePos(p,px,why,liq){
   const net=gross-fee-p.efee-p.fund;
   S.bal+=net;S.by=S.by||{};const bs=p.strat==='slow'?'slow':'fast';S.by[bs]=(S.by[bs]||0)+net;S.gross+=gross;S.fees+=fee+p.efee;S.fund+=p.fund;S.n++;if(net>0)S.wins++;
   const kk=p.k||('old:'+p.strat),t=S.st[kk]||(S.st[kk]={n:0,avg:0}),rr=net/p.notional;t.avg=t.n?t.avg*.8+rr*.2:rr;t.n++;
-  S.loss=net>0?0:S.loss+1;S.cool[p.sym]=Date.now()+(net>0?6e4:3e5);
+  const tn=RT||Date.now();S.loss=net>0?0:S.loss+1;S.cool[p.sym]=tn+(net>0?6e4:3e5);
   S.log.unshift({sym:p.sym,side:p.side,lev:p.lev,net,why});S.log=S.log.slice(0,30);
+  S.tr.unshift({t:tn,sym:p.sym,side:p.side,lev:p.lev,net,why,k:kk,dur:tn-p.t});S.tr=S.tr.slice(0,300);
   think(`Ferme ${nm(p.sym)} (${why}) : ${sg(net)} USDT net.`);
-  if(S.loss>=5){S.pause=Date.now()+3e5;S.loss=0;think('5 pertes d’affilée : pause de 5 minutes pour réévaluer.')}
+  if(S.loss>=5){S.pause=tn+3e5;S.loss=0;think('5 pertes d’affilée : pause de 5 minutes pour réévaluer.')}
+  if(S.n%10===0)learn(true);
 }
 function think(m){S.th.unshift({t:new Date().toTimeString().slice(0,8),m});S.th=S.th.slice(0,12)}
 const unreal=p=>(P[p.sym]?(P[p.sym]-p.entry)/p.entry*p.notional*p.side:0)-p.efee-p.fund;
 const eq=()=>S.bal+S.pos.reduce((a,p)=>a+unreal(p),0);
 
 function render(){
-  const E=eq(),net=E-START,u=uni();
+  const E=eq(),net=E-S.start,u=uni();
   const nmax=Math.max(0,...u.map(s=>(H[s]||[]).length));
   $('px').textContent=!Object.keys(P).length?'En attente des prix…':nmax<20?`Apprentissage ${Math.round(nmax/20*100)} %`:`${u.length} produits surveillés`;
   $('eq').textContent=fm(E);
-  $('net').innerHTML=`Gain net : <span class="${cl(net)}">${sg(net)} (${sg(net/START*100)} %)</span>`;
+  $('net').innerHTML=`Gain net : <span class="${cl(net)}">${sg(net)} (${sg(net/S.start*100)} %)</span>`;
   $('gr').textContent=sg(S.gross);$('gr').className='v '+cl(S.gross);
   $('fe').textContent=fm(-S.fees);$('fu').textContent=sg(-S.fund);
   $('nt').textContent=S.n;$('wr').textContent=S.n?fm(S.wins/S.n*100,0)+' %':'–';
@@ -250,6 +335,7 @@ function render(){
   const h=S.hist;
   if(h.length>1){const lo=Math.min(...h),hi=Math.max(...h),r=(hi-lo)||1;
     $('spark').innerHTML=`<polyline fill="none" stroke="#f2b84b" stroke-width="2" vector-effect="non-scaling-stroke" points="${h.map((v,i)=>(i/(h.length-1)*300).toFixed(1)+','+(52-(v-lo)/r*48).toFixed(1)).join(' ')}"/>`}
+  afterRender();
 }
 function psum(){$('psum').textContent='Produits autorisés : '+(S.cfg.all2?'tout Binance ('+uni().length+')':S.cfg.all?'top 40':uni().length+' choisi(s)')}
 function buildList(){
@@ -272,8 +358,8 @@ $('mode').value=S.cfg.mode;$('mode').onchange=e=>{S.cfg.mode=e.target.value;save
 $('thr').onchange=e=>{S.cfg.thr=+e.target.value;save()};
 $('lev').onchange=e=>{S.cfg.maxLev=+e.target.value;save()};
 $('risk').onchange=e=>{S.cfg.risk=+e.target.value;save()};
-$('go').onclick=()=>{S.cfg.on=!S.cfg.on;save();render()};
-$('rs').onclick=()=>{if(confirm('Remettre le simulateur à zéro ?')){const c=S.cfg;S=def();S.cfg=c;S.cfg.on=false;save();render()}};
+$('go').onclick=()=>{S.cfg.on=!S.cfg.on;save();render();wake()};
+$('rs').onclick=()=>{if(confirm('Remettre le simulateur à zéro ?')){const c=S.cfg,s0=S.start;S=def(s0);S.cfg=c;S.cfg.on=false;save();render();wake()}};
 let SL={},lastSlow=0;
 const dsig=c=>{const n=c.length,r=k=>c[n-1]/c[n-1-k]-1,t=[30,90,365].reduce((a,k)=>a+(n>k?Math.sign(r(k)):0),0);let q=0;for(let i=n-30;i<n;i++)q+=Math.log(c[i]/c[i-1])**2;return{dir:t>=2?1:t<=-2?-1:0,vol:Math.sqrt(q/30*365)}};
 async function slowRefresh(){for(const s of uni().slice(0,10)){try{const c=(await(await tf('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1d&limit=400')).json()).map(x=>+x[4]);if(c.length>=100)SL[s]=dsig(c)}catch(e){}}}
@@ -316,7 +402,358 @@ async function trainHist(){
   CS=COST;VM=vm0;b.disabled=false;b.textContent="Entraîner sur l'historique Binance";save();render();
 }
 $('hb').onclick=trainHist;
-psum();render();poll();setInterval(poll,3000);loadTop();
+/* ================= PaperBot v3 : onglets, compte, apprentissage, réglages ================= */
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const jget=(k,d)=>{try{const v=JSON.parse(localStorage.getItem(k));return v==null?d:v}catch(e){return d}};
+const jset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const fmq=x=>x.toLocaleString('fr-FR',{maximumFractionDigits:x<1?6:x<100?4:2});
+const hhmm=t=>new Date(t).toTimeString().slice(0,8);
+const nrm=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+
+/* ---------- navigation ---------- */
+const TABS={acc:'Mon compte',bot:'Trader autonome',learn:'Apprentissage',set:'Paramètres'};
+let tab='bot',prevTab='bot';
+function showTab(t){
+  if(!TABS[t])t='bot';
+  if(t!=='set')prevTab=t;
+  tab=t;
+  for(const k in TABS)$('v-'+k).classList.toggle('on',k===t);
+  document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on',b.dataset.t===t));
+  $('ttl').textContent=TABS[t];document.title='PaperBot – '+TABS[t];
+  try{localStorage.setItem('pbtab',t)}catch(e){}
+  if(t==='acc')accRefresh();
+  if(t==='learn'){syncP();renderLearn();chatDraw()}
+  if(t==='set')setDraw();
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>showTab(b.dataset.t));
+$('gear').onclick=()=>showTab(tab==='set'?prevTab:'set');
+
+/* ---------- réglages synchronisés (onglet Trader + onglet Apprentissage) ---------- */
+const PR=[['lev','maxLev',Number],['risk','risk',Number],['mode','mode',String],['thr','thr',Number]];
+function syncP(){for(const [i,k] of PR)for(const id of [i,i+'2']){const e=$(id);if(e)e.value=S.cfg[k]}}
+for(const [i,k,f] of PR)for(const id of [i,i+'2'])$(id).onchange=e=>{S.cfg[k]=f(e.target.value);save();syncP()};
+
+/* ---------- compte Binance (lecture seule) ---------- */
+const COL=['#5fd4c4','#f2b84b','#7aa7ff','#ff7a6b','#b58cff','#6fd86f','#ff9ecb','#4fd1ff','#d9a066','#9aa7b5'];
+const STB=new Set(['USDT','USDC','FDUSD','BUSD','TUSD','USDP','DAI']);
+const getKeys=()=>{const o=jget('pbk',null);return o&&o.k&&o.s?o:null};
+let ACC={src:getKeys()?'real':'sim',items:[],unl:0,pos:[],unk:[],errs:[],t:0,busy:false,off:jget('pbacc',{})},TOFF=0;
+async function hmac(secret,msg){
+  if(!(window.crypto&&crypto.subtle))throw new Error('Chiffrement indisponible (page non sécurisée)');
+  const k=await crypto.subtle.importKey('raw',new TextEncoder().encode(secret),{name:'HMAC',hash:'SHA-256'},false,['sign']);
+  const s=await crypto.subtle.sign('HMAC',k,new TextEncoder().encode(msg));
+  return [...new Uint8Array(s)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+async function bsign(host,path,K){
+  const q='timestamp='+(Date.now()+TOFF)+'&recvWindow=15000';
+  const sig=await hmac(K.s,q),c=new AbortController();setTimeout(()=>c.abort(),8000);
+  const r=await fetch(host+path+'?'+q+'&signature='+sig,{headers:{'X-MBX-APIKEY':K.k},signal:c.signal});
+  let j={};try{j=await r.json()}catch(e){}
+  if(!r.ok||(j&&j.code&&j.code<0))throw new Error(((j&&j.msg)||'HTTP '+r.status)+(j&&j.code?' ('+j.code+')':''));
+  return j;
+}
+const hint=m=>/-2015|Invalid API-key/i.test(m)?'clé refusée : mauvaise clé, permission « Lecture » absente ou restriction d’adresse IP (retire-la, ton IP mobile change)':/-1021|Timestamp/i.test(m)?'horloge désynchronisée':/-2014|API-key format/i.test(m)?'format de clé invalide':/abort/i.test(m)?'délai dépassé':/Failed to fetch|NetworkError|Load failed/i.test(m)?'réseau ou accès Binance bloqué':m;
+const pxOf=a=>{if(STB.has(a))return 1;let p=P[a+'USDT'];if(!p&&P['1000'+a+'USDT'])p=P['1000'+a+'USDT']/1000;return p||null};
+const usd=(a,amt)=>{let p=pxOf(a);if(p==null&&/^LD./.test(a))p=pxOf(a.slice(2));return p==null?null:amt*p};
+async function loadReal(){
+  const K=getKeys(),items=[],unk=[],errs=[];let unl=0,pos=[];
+  try{const t=await(await tf('https://api.binance.com/api/v3/time')).json();if(t.serverTime)TOFF=t.serverTime-Date.now()}catch(e){}
+  try{const sp=await bsign('https://api.binance.com','/api/v3/account',K);
+    for(const b of sp.balances||[]){const amt=+b.free+ +b.locked;if(!(amt>0))continue;const v=usd(b.asset,amt);if(v==null){unk.push(b.asset);continue}if(v<.01)continue;items.push({k:b.asset,v,amt,src:'Spot'})}
+  }catch(e){errs.push('Spot : '+hint(e.message))}
+  try{const fu=await bsign('https://fapi.binance.com','/fapi/v2/account',K);
+    for(const a of fu.assets||[]){const amt=+a.walletBalance;if(!(amt>0))continue;const v=usd(a.asset,amt);if(v==null||v<.01)continue;items.push({k:a.asset,v,amt,src:'Futures'})}
+    unl=+fu.totalUnrealizedProfit||0;
+    pos=(fu.positions||[]).filter(p=>+p.positionAmt!==0).map(p=>({sym:p.symbol,amt:+p.positionAmt,entry:+p.entryPrice,upl:+p.unrealizedProfit,lev:+p.leverage}));
+  }catch(e){errs.push('Futures : '+hint(e.message))}
+  return{items,unk,unl,pos,errs};
+}
+function agg(list){const m={};for(const x of list){const o=m[x.k]||(m[x.k]={k:x.k,v:0,amt:0,src:[]});o.v+=x.v;o.amt+=x.amt;if(!o.src.includes(x.src))o.src.push(x.src)}return Object.values(m).map(o=>({...o,src:o.src.join(' + '),ch:CH[o.k+'USDT']}))}
+function simItems(){
+  const m=S.pos.reduce((a,p)=>a+p.margin,0),it=[{k:'USDT (réserve)',v:Math.max(0,S.bal-m),amt:S.bal-m,src:'Fictif'}];
+  for(const p of S.pos)it.push({k:nm(p.sym)+(p.side>0?' long':' short'),v:Math.max(0,p.margin+unreal(p)),amt:p.notional,src:'Fictif · ×'+p.lev,ch:CH[p.sym]});
+  return it;
+}
+async function accRefresh(){
+  if(ACC.src==='sim'||!getKeys()){accRender();return}
+  if(ACC.busy)return;ACC.busy=true;accRender();
+  try{const r=await loadReal();ACC.items=agg(r.items);ACC.unl=r.unl;ACC.pos=r.pos;ACC.unk=r.unk;ACC.errs=r.errs;ACC.t=Date.now()}
+  catch(e){ACC.errs=[hint(e.message)]}
+  ACC.busy=false;accRender();
+}
+function accRender(){
+  const real=ACC.src==='real',K=getKeys();
+  $('asB').classList.toggle('on',real);$('asS').classList.toggle('on',!real);
+  const dash=!real||!!K;$('acDash').style.display=dash?'':'none';$('acConn').style.display=dash?'none':'';
+  if(!dash)return;
+  if(!real){ACC.items=simItems();ACC.t=Date.now()}
+  const items=ACC.items.slice().sort((a,b)=>b.v-a.v),sl=items.slice(0,9),rest=items.slice(9);
+  if(rest.length)sl.push({k:'Autres ('+rest.length+')',v:rest.reduce((a,x)=>a+x.v,0),amt:0,src:'',ch:null});
+  const on=sl.filter(x=>!ACC.off[x.k]),tot=on.reduce((a,x)=>a+x.v,0);
+  $('acSrc').textContent=real?'Compte Binance · lecture seule':'Compte fictif PaperBot';
+  $('acUp').textContent=ACC.busy?'Mise à jour…':ACC.t?'maj '+hhmm(ACC.t):'–';
+  $('acTot').textContent=fm(tot);
+  if(real)$('acSub').innerHTML=`${on.length} sur ${sl.length} actifs sélectionnés`+(ACC.pos.length||ACC.unl?` · PnL latent futures <span class="${cl(ACC.unl)}">${sg(ACC.unl)}</span>`:'')+(ACC.unk.length?` · non évalués : ${esc(ACC.unk.slice(0,6).join(', '))}`:'')+(ACC.errs.length?`<br><span class="dn">${ACC.errs.map(esc).join('<br>')}</span>`:'');
+  else{const E=eq();$('acSub').innerHTML=`Équité totale ${fm(E)} USDT · gain net <span class="${cl(E-S.start)}">${sg(E-S.start)}</span>`}
+  const R=50,Cc=2*Math.PI*R;let o=0,arcs='';
+  sl.forEach((x,i)=>{if(ACC.off[x.k]||!tot||!(x.v>0))return;const l=x.v/tot*Cc;arcs+=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="${COL[i%COL.length]}" stroke-width="20" stroke-dasharray="${l.toFixed(2)} ${(Cc-l).toFixed(2)}" stroke-dashoffset="${(-o).toFixed(2)}" transform="rotate(-90 70 70)"/>`;o+=l});
+  $('donut').innerHTML=`<circle cx="70" cy="70" r="${R}" fill="none" stroke="#243546" stroke-width="20"/>${arcs}<text x="70" y="66" text-anchor="middle" fill="#8fa1b3" font-size="9">Sélection (USDT)</text><text x="70" y="83" text-anchor="middle" fill="#eaf0f6" font-size="16" font-weight="700">${esc(fm(tot,0))}</text>`;
+  $('chips').innerHTML=sl.map((x,i)=>`<button class="chip ${ACC.off[x.k]?'off':''}" data-k="${esc(x.k)}"><i style="background:${COL[i%COL.length]}"></i>${esc(x.k)}</button>`).join('');
+  $('acRows').innerHTML=sl.length?sl.map((x,i)=>`<div class="ar" style="${ACC.off[x.k]?'opacity:.4':''}"><div><i class="dot" style="background:${COL[i%COL.length]}"></i>${esc(x.k)}<div class="small">${esc(x.src||'')}${x.amt&&!x.k.startsWith('Autres')&&real?' · '+fmq(x.amt):''}</div></div><div class="r">${fm(x.v)}<div class="small">${tot&&!ACC.off[x.k]?fm(x.v/tot*100,0)+' %':'exclu'}</div></div><div class="r ${x.ch==null?'lbl':cl(x.ch)}">${x.ch==null?'–':sg(x.ch)+' %'}<div class="small">24 h</div></div></div>`).join(''):'<div class="lbl">Aucun actif trouvé.</div>';
+  if(real){
+    $('acPT').textContent='Positions futures ouvertes';
+    $('acPos').innerHTML=ACC.pos.length?ACC.pos.map(p=>`<div><div class="row"><b>${p.amt>0?'Long':'Short'} ${nm(p.sym)} ×${p.lev}</b><b class="${cl(p.upl)}">${sg(p.upl)}</b></div><div class="small">Quantité ${fmq(Math.abs(p.amt))} · entrée ${px2(p.entry)}</div></div>`).join(''):'<div class="lbl">Aucune position ouverte</div>';
+  }else{
+    const g={};for(const t of S.tr){const b=nm(t.sym),q=g[b]||(g[b]={n:0,net:0});q.n++;q.net+=t.net}
+    $('acPT').textContent='Gains réalisés par produit (300 derniers trades)';
+    $('acPos').innerHTML=Object.keys(g).length?Object.entries(g).sort((a,b)=>b[1].net-a[1].net).map(([k,q])=>`<div class="row"><span>${esc(k)} <span class="lbl">${q.n} trade(s)</span></span><b class="${cl(q.net)}">${sg(q.net)}</b></div>`).join(''):'<div class="lbl">Aucun trade clôturé pour l’instant</div>';
+  }
+}
+$('chips').onclick=e=>{const b=e.target.closest('.chip');if(!b)return;const k=b.dataset.k;if(ACC.off[k])delete ACC.off[k];else ACC.off[k]=1;jset('pbacc',ACC.off);accRender()};
+$('asB').onclick=()=>{ACC.src='real';accRefresh()};
+$('asS').onclick=()=>{ACC.src='sim';accRefresh()};
+$('acRef').onclick=accRefresh;
+$('acSet').onclick=()=>showTab('set');
+
+/* ---------- apprendre de ses erreurs ---------- */
+const THRS=[.5,.8,1.2,1.6];
+function learn(auto){
+  const T=S.tr||[],out=[],now=Date.now();
+  if(T.length<8)return auto?[]:['Pas assez de trades pour tirer des leçons fiables ('+T.length+' sur 8 minimum).'];
+  const by={};for(const t of T){const k=t.k||'?',g=by[k]||(by[k]={n:0,net:0,w:0});g.n++;g.net+=t.net;if(t.net>0)g.w++}
+  for(const k in by){const g=by[k];if(g.n<6||k==='?'||k.startsWith('old'))continue;
+    const bad=g.net<0&&g.w/g.n<.4;
+    if(bad&&!k.startsWith('slow:')&&!(S.pen[k]<=.5)){S.pen[k]=.5;out.push(`${LBL(k)} : ${g.n} trades, ${fm(g.w/g.n*100,0)} % gagnants, ${sg(g.net)} USDT. Son poids est divisé par 2.`)}
+    else if(!bad&&S.pen[k]&&g.net>0){delete S.pen[k];out.push(`${LBL(k)} : de nouveau rentable (${sg(g.net)} USDT). Poids rétabli.`)}
+  }
+  const R7=T.filter(t=>t.t>now-6048e5),bs={};
+  for(const t of R7){const g=bs[t.sym]||(bs[t.sym]={n:0,net:0,w:0});g.n++;g.net+=t.net;if(t.net>0)g.w++}
+  for(const s in bs){const g=bs[s];if(g.n>=4&&g.net<0&&g.w/g.n<=.25&&!((S.avoid[s]||0)>now)){S.avoid[s]=now+864e5;out.push(`${nm(s)} : ${g.n} trades en 7 jours, ${g.w} gagnant(s), ${sg(g.net)} USDT. Je l’évite pendant 24 h.`)}}
+  const fast=T.filter(t=>t.k&&!t.k.startsWith('slow')),q=fast.filter(t=>/Stop-loss/.test(t.why)&&t.dur<9e4).length;
+  if(fast.length>=15&&q/fast.length>.35&&!((S.raiseT||0)>now-864e5)){const i=THRS.findIndex(x=>x>+S.cfg.thr+1e-9);if(i>=0){S.cfg.thr=THRS[i];S.raiseT=now;out.push(`${fm(q/fast.length*100,0)} % de mes trades rapides sont stoppés en moins de 90 s : j’entre trop vite. Sélectivité relevée (seuil ${THRS[i]}).`)}}
+  if(!auto){
+    const c=S.fees+S.fund;
+    if(S.n>=20&&S.gross>0&&c>.6*S.gross)out.push(`Frais et funding : ${fm(c)} USDT, soit ${fm(c/S.gross*100,0)} % du gain brut. Trop de trades pour peu de gain.`);
+    else if(S.n>=20&&S.gross<=0)out.push(`Avant frais, le gain est déjà négatif (${sg(S.gross)} USDT) : les signaux actuels n’ont pas d’avantage mesurable.`);
+    const ex={};for(const t of T){const e=ex[t.why]||(ex[t.why]={n:0,net:0});e.n++;e.net+=t.net}
+    const w=Object.entries(ex).filter(([k,e])=>e.n>=5&&e.net<0).sort((a,b)=>a[1].net-b[1].net)[0];
+    if(w)out.push(`Les sorties « ${w[0]} » coûtent le plus : ${w[1].n} trades, ${sg(w[1].net)} USDT.`);
+  }
+  const d=new Date().toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'});
+  for(const m of out)if(!S.lessons.slice(0,8).some(l=>l.m===m))S.lessons.unshift({d,m});
+  S.lessons=S.lessons.slice(0,30);
+  if(out.length){save();syncP();think('J’ai révisé mes erreurs : '+out.length+' correction(s) ou constat(s).')}
+  return out.length?out:(auto?[]:['Rien à corriger pour l’instant : aucune combinaison ni produit nettement perdant (seuils : 6 trades par combinaison, 4 par produit).']);
+}
+function renderLearn(){
+  $('lsum').textContent=`${S.tr.length} trades enregistrés. Toutes les 10 clôtures (ou sur demande), il révise ses résultats : il divise par 2 le poids d’une combinaison perdante (6 trades minimum), évite 24 h un produit perdant (4 trades minimum) et relève la sélectivité si trop de stops tombent en moins de 90 s. Avec peu de trades, les leçons restent fragiles.`;
+  const pen=Object.keys(S.pen||{}).map(k=>`<div><span class="dn">▼</span> ${esc(LBL(k))} : poids réduit</div>`).join('');
+  const av=Object.entries(S.avoid||{}).filter(([s,t])=>t>Date.now()).map(([s,t])=>`<div>Évité jusqu’à ${new Date(t).toLocaleString('fr-FR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})} : ${esc(nm(s))}</div>`).join('');
+  const ls=(S.lessons||[]).slice(0,10).map(l=>`<div><span class="lbl">${esc(l.d)}</span> ${esc(l.m)}</div>`).join('');
+  $('lessons').innerHTML=(pen+av+ls)||'<div class="lbl">Aucune leçon pour l’instant.</div>';
+}
+$('bl').onclick=()=>{$('lflash').textContent=learn(false).join(' ');renderLearn()};
+function afterRender(){$('rbadge').style.display=S.cfg.real?'':'none';if(tab==='acc'&&ACC.src==='sim')accRender();if(tab==='learn')renderLearn()}
+
+/* ---------- discussion avec le trader ---------- */
+let CHAT=jget('pbchat',[]);
+const SUG=['Explique la tendance lente','Pourquoi ce dernier trade ?','Que dois-je améliorer ?','Mets le levier à 5','Quels livres lire ?'];
+const chatSave=()=>{CHAT=CHAT.slice(-40);jset('pbchat',CHAT)};
+function chatDraw(){
+  const c=$('chat'),L=CHAT.length?CHAT:[{r:'a',m:'Salut ! Pose-moi des questions sur les méthodes (tendance, levier, stops, frais…), demande-moi pourquoi j’ai pris un trade, un bilan ou des conseils, ou donne-moi un ordre (« mets le levier à 5 », « passe en prudent », « arrête le trader »).'}];
+  c.innerHTML=L.map(x=>`<div class="b ${x.r}">${esc(x.m)}</div>`).join('');c.scrollTop=c.scrollHeight;
+  $('sug').innerHTML=SUG.map(s=>`<button data-q="${esc(s)}">${esc(s)}</button>`).join('');
+  $('cmode').textContent=jget('pbak','')?'Réponses : assistant Claude (ta clé API) ; les ordres de réglage restent locaux.':'Réponses : base de connaissances intégrée. Pour discuter librement, ajoute une clé API Anthropic dans Paramètres.';
+}
+function cmd(q){
+  const n=nrm(q);
+  if(!(/\b(mets?|passe|passez|change|regle|fixe|mettre|demarre|lance|arrete|stoppe|active|desactive|eteins|baisse|augmente|reduis)\b/.test(n)||/^\s*(levier|risque|mode)\b/.test(n)))return null;
+  const done=[];let m;
+  if(/\blevier\b/.test(n)&&(m=n.match(/(\d+)/))){const x=+m[1];if(x>10)return 'Je plafonne le levier à ×10 : au-delà, la liquidation arrive après quelques pourcents de baisse. Choisis 3, 5 ou 10.';const v=[3,5,10].reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);S.cfg.maxLev=v;done.push(`levier maximum ×${v}`+(v!==x?` (choix possibles : 3, 5, 10)`:''))}
+  if(/\brisque\b/.test(n)&&(m=n.match(/risque\D*(\d+(?:[.,]\d+)?)/))){const x=parseFloat(m[1].replace(',','.'));if(x>2)return 'Je plafonne le risque à 2 % du capital par trade : au-delà, quelques pertes de suite font très mal.';const v=[.5,1,2].reduce((a,b)=>Math.abs(b-x)<Math.abs(a-x)?b:a);S.cfg.risk=v;done.push(`risque par trade ${fm(v,1)} %`)}
+  if(/\b(lent|lente)\b/.test(n)&&/mode|strategie|passe|mets|seule/.test(n)){S.cfg.mode='slow';done.push('tendance lente seule')}
+  else if(/\brapide\b/.test(n)&&/mode|strategie|passe|mets|seule/.test(n)){S.cfg.mode='fast';done.push('stratégie rapide seule')}
+  else if(/(les deux|mixte|ensemble)/.test(n)&&/mode|strategie|passe|mets/.test(n)){S.cfg.mode='both';done.push('rapide + tendance lente')}
+  if(/tres prudent/.test(n)){S.cfg.thr=1.6;done.push('sélectivité très prudente')}
+  else if(/\bprudent\b/.test(n)){S.cfg.thr=1.2;done.push('sélectivité prudente')}
+  else if(/equilibr/.test(n)){S.cfg.thr=.8;done.push('sélectivité équilibrée')}
+  else if(/\bactif\b/.test(n)&&/passe|mets|mode|selectiv/.test(n)){S.cfg.thr=.5;done.push('sélectivité active (plus de trades, gain attendu plus faible)')}
+  if(/(demarre|lance|active)\b.*\b(trader|bot|robot)\b/.test(n)){S.cfg.on=true;done.push('trader démarré')}
+  else if(/(arrete|stoppe|desactive|eteins)\b.*\b(trader|bot|robot)\b/.test(n)){S.cfg.on=false;done.push('trader arrêté')}
+  if(!done.length)return null;
+  save();syncP();render();wake();
+  return 'Fait : '+done.join(', ')+'.'+(S.cfg.maxLev>=5&&/levier/.test(n)?' Rappel : le risque réel par trade reste fixé par « Risque par trade » ; le levier n’est qu’un plafond.':'');
+}
+function advice(){
+  const o=[],c=S.fees+S.fund;
+  if(S.n<30)o.push(`Seulement ${S.n} trades : trop peu pour juger. Laisse tourner jusqu’à 50 à 100 trades avant de changer quoi que ce soit, sinon tu ajustes sur du hasard.`);
+  if(S.gross>0&&c>.6*S.gross)o.push(`Les frais et le funding (${fm(c)} USDT) mangent ${fm(c/S.gross*100,0)} % du gain brut. Le meilleur levier d’amélioration : moins de trades, donc « Prudent » ou « Très prudent ».`);
+  else if(S.n>=20&&S.gross<=0)o.push(`Même avant frais, mon gain est négatif (${sg(S.gross)} USDT) : mes signaux rapides n’ont pas montré d’avantage. Essaie « Tendance lente seule », mieux documentée par la recherche, et compare.`);
+  if(S.by&&(S.by.fast||0)<0&&(S.by.slow||0)>0)o.push('La tendance lente gagne pendant que la rapide perd : essaie « Tendance lente seule ».');
+  if(+S.cfg.maxLev>=10)o.push('Levier ×10 : une baisse d’environ 10 % te liquide. Descends à ×3 ou ×5 tant que les résultats ne sont pas solides.');
+  if(+S.cfg.risk>=2)o.push('Risque 2 % par trade : cinq pertes d’affilée coûtent environ 10 %. 1 % ou 0,5 % est plus sain.');
+  const w=Object.entries(S.st).filter(([k,t])=>k.includes(':')&&!k.startsWith('old')&&t.n>=6&&t.avg<0);
+  if(w.length)o.push('Combinaisons qui perdent en moyenne : '+w.slice(0,3).map(([k])=>LBL(k)).join(', ')+'. Lance « Analyser mes erreurs ».');
+  if(!o.length)o.push('Rien d’alarmant dans mes chiffres. Continue le test en fictif, compare les résultats hors échantillon (bouton Entraîner) et ne passe pas au réel avant plusieurs semaines positives après frais.');
+  o.push('Aucune méthode ne garantit un rendement, et je ne suis pas un conseiller financier.');
+  return o.join('\n\n');
+}
+function bilan(){const E=eq(),net=E-S.start;return `Équité ${fm(E)} USDT (${sg(net)}, ${sg(net/S.start*100)} %). ${S.n} trades, ${S.n?fm(S.wins/S.n*100,0)+' % gagnants':'aucun encore'}. Frais ${fm(S.fees)} + funding ${fm(S.fund)} USDT. ${S.pos.length} position(s) ouverte(s). Statut : ${$('bs').textContent}.`}
+const KB=[
+[/tendance lente|trend.*lent|long terme|journalier/,'La « tendance lente » regarde des bougies journalières : si le prix est au-dessus (ou en dessous) de son niveau d’il y a 1, 3 et 12 mois sur au moins 2 horizons, je prends la direction. C’est la famille la mieux documentée par la recherche (momentum de séries temporelles, Moskowitz, Ooi et Pedersen, 2012). Défauts : peu de trades, longues périodes de perte quand le marché n’a pas de direction, et des retournements brutaux. Ici la taille baisse quand la volatilité monte, avec un stop de sécurité à 12 %.'],
+[/tendance|trend/,'Suivre la tendance, c’est acheter ce qui monte et vendre ce qui baisse en supposant que le mouvement continue. Ça gagne gros dans les grandes tendances et perd par petites touches quand le marché oscille. Ma version rapide exige un mouvement régulier sur 3 horizons (court, moyen, long) et une direction nette ; la lente travaille sur des bougies journalières.'],
+[/moyenne|mean.?rev|reversion/,'Le retour à la moyenne parie qu’un prix trop éloigné de sa moyenne récente va revenir. Il marche dans les marchés sans direction et se fait écraser quand une vraie tendance démarre : il « achète la chute » qui continue. Je ne l’utilise que si le marché est peu directionnel et l’écart est grand par rapport à la volatilité.'],
+[/cassure|breakout/,'Une cassure, c’est un prix qui dépasse son plus haut (ou plus bas) récent. L’idée : une sortie de zone déclenche un mouvement. Beaucoup de fausses cassures, donc je demande aussi un élan dans le même sens.'],
+[/momentum|elan/,'Le momentum : ce qui a monté récemment a tendance à continuer à monter à court terme (et inversement). C’est le cousin de la tendance, mesuré sur une fenêtre plus courte. Fragile : il subit des krachs brutaux quand le marché se retourne.'],
+[/levier|leverage|marge/,'Le levier multiplie ta position par rapport à ta marge : à ×5, 100 USDT de marge contrôlent 500 USDT. Gains et pertes sont multipliés par 5. Il n’améliore pas la stratégie, il augmente seulement le risque. À ×10, une baisse d’environ 10 % contre toi suffit pour être liquidé. Dans PaperBot la taille vient d’abord du « risque par trade » ; le levier n’est qu’un plafond.'],
+[/liquidation|liquid/,'La liquidation : si la perte atteint presque toute ta marge, la plateforme ferme ta position de force et tu perds cette marge. Elle se situe à environ (1/levier − 0,5 %) du prix d’entrée. Les stops servent à sortir bien avant.'],
+[/stop|trailing|suiveur/,'Le stop-loss ferme une position perdante avant qu’elle ne grossisse. Le stop suiveur remonte derrière le prix : une fois le gain égal au stop initial, je verrouille 30 % de ce gain. Mon stop vaut environ 2,2 fois la volatilité récente (entre 0,15 % et 1,5 %) ; l’objectif est à 1,6 fois le stop et je sors au bout de 10 minutes.'],
+[/funding|financement/,'Sur les contrats perpétuels, longs et shorts s’échangent un « funding » toutes les 8 heures pour garder le prix proche du spot. Il peut coûter ou rapporter ; je simule 0,01 % par 8 h, donc tenir longtemps une grosse position coûte.'],
+[/frais|slippage|glissement|commission|cout/,'Les frais sont le premier ennemi du trading rapide : 0,05 % par ordre, plus 0,02 % de glissement, soit environ 0,14 % par aller-retour. Un trade doit espérer un gain supérieur à ce coût. C’est pour ça que je filtre les signaux faibles et que « Prudent » trade moins.'],
+[/drawdown|baisse max|perte max/,'Le drawdown est la plus grande baisse du capital depuis un sommet. Perdre 50 % exige de gagner 100 % pour revenir. C’est la mesure qui compte pour savoir si tu tiendras psychologiquement la stratégie. Ici, une perte de 5 % dans la journée met le trader en pause jusqu’au lendemain.'],
+[/sharpe|ratio de/,'Le ratio de Sharpe est le rendement moyen divisé par la volatilité du rendement : il mesure combien on gagne par unité de risque. Au-dessus de 1 sur une longue période, c’est déjà bon ; sur un backtest court, un Sharpe élevé est souvent de la chance.'],
+[/backtest|walk.?forward|hors echantillon|surapprentissage|overfit/,'Un backtest rejoue une stratégie sur le passé. Le piège est le surapprentissage : à force d’essayer des réglages, on en trouve un qui colle au passé par hasard. Parades : tester hors échantillon (données jamais vues), tester pas à pas (walk-forward), limiter le nombre de paramètres et se méfier des résultats trop beaux. Bailey et López de Prado montrent qu’avec peu d’essais on peut déjà obtenir un Sharpe flatteur par pur hasard.'],
+[/volatil|atr|ecart.?type/,'La volatilité mesure l’amplitude des variations de prix. Elle sert à dimensionner : plus le marché s’agite, plus la position doit être petite pour risquer le même montant (Moreira et Muir, 2017). Je l’utilise pour placer mon stop, régler la taille et classer le marché calme ou agité.'],
+[/regime/,'Un régime de marché, c’est son état : tendance ou sans direction, calme ou agité. Aucune stratégie ne marche partout. Je classe le marché en 4 régimes et je mesure, pour chaque stratégie, ce qu’elle rapporte dans chacun, puis je pondère en conséquence. Vois le tableau dans « Ce que le trader a appris ».'],
+[/short|vente a decouvert|vendre a decouvert/,'Un short parie sur la baisse : on vend un contrat qu’on rachètera moins cher. Sur les contrats perpétuels Binance, c’est aussi simple qu’un long. Le risque est asymétrique : le gain est limité (le prix ne peut pas passer sous 0) mais la perte théorique ne l’est pas.'],
+[/risque par trade|taille de position|sizing|taille/,'Le « risque par trade » fixe combien du capital je perds si mon stop est touché (par exemple 1 %). La taille de position se déduit : risque ÷ distance du stop. Un stop serré donne une position plus grosse, un stop large une plus petite, mais la perte maximale reste la même.'],
+[/correl|diversif/,'Les cryptos bougent souvent ensemble : cinq longs sur cinq cryptos, c’est presque un seul pari. Je limite donc à 3 positions dans le même sens et à 5 au total.'],
+[/kelly/,'Le critère de Kelly donne la fraction du capital qui maximise la croissance à long terme selon l’avantage et la variance. Il suppose de connaître ton avantage avec précision, ce qui est faux en pratique ; on utilise souvent un demi-Kelly ou moins. D’où mon plafond de 1 à 2 % de risque par trade.'],
+[/spot|futures|perpetuel|contrat/,'Le spot, c’est acheter la crypto elle-même. Les futures perpétuels sont des contrats qui suivent son prix : on peut y vendre à découvert et utiliser du levier, avec un funding périodique et un risque de liquidation. Mon simulateur trade les perpétuels Binance Futures.'],
+[/rsi|macd|bollinger|indicateur|moyenne mobile|\bema\b|\bsma\b/,'Les indicateurs classiques (RSI, MACD, Bollinger, moyennes mobiles) sont des transformations du prix passé. Ils résument le momentum ou l’écart à la moyenne, mais sont tous liés à des rendements passés : aucun n’a d’avantage garanti. Mon système utilise directement des rendements, des écarts à la moyenne et la volatilité, qui font un travail proche avec moins de réglages.'],
+[/livre|ecole|ressource|formation|lire|apprendre/,'Références sérieuses : « Time Series Momentum » (Moskowitz, Ooi, Pedersen, 2012) ; « Volatility-Managed Portfolios » (Moreira et Muir, 2017) ; « The Probability of Backtest Overfitting » (Bailey, Borwein, López de Prado, Zhu) ; « Advances in Financial Machine Learning » (López de Prado) ; « Following the Trend » (Andreas Clenow) ; « Algorithmic Trading » (Ernest Chan). Sur le day trading : l’étude de Chague, De-Losso et Giovannetti (Brésil) montre que presque tous les particuliers qui persistent perdent de l’argent.']
+];
+function kb(q){
+  const n=nrm(q);
+  if(/pourquoi|raison|dernier trade|derniere decision|explique.*(trade|position|achat|vente)/.test(n)&&/trade|position|achat|vend|ferm|ouvr|dernier|decision/.test(n)){const th=S.th.slice(0,4).map(t=>`${t.t}  ${t.m}`).join('\n');return th?'Mes dernières décisions :\n'+th:'Je n’ai encore rien décidé : j’observe le marché (il me faut une vingtaine de relevés de prix par produit).'}
+  if(/bilan|performance|resultat|comment (ca )?va|ou en es|rendement/.test(n))return bilan();
+  if(/appris|apprend|lecon|erreur/.test(n)){const l=(S.lessons||[]).slice(0,5).map(x=>`• ${x.m}`).join('\n');return l?'Mes dernières leçons :\n'+l:'Rien de marquant encore : il me faut au moins 8 trades clôturés. Tu peux aussi lancer l’entraînement sur l’historique.'}
+  if(/conseil|ameliore|optimis|que (dois|faut|devrais)|recommand/.test(n))return advice();
+  for(const [re,a] of KB)if(re.test(n))return a;
+  return 'Je n’ai pas de réponse intégrée à ça. Essaie un thème (tendance, levier, stop, frais, funding, liquidation, backtest, surapprentissage, volatilité) ou demande « bilan », « pourquoi ce trade », « conseil ». Avec une clé API Claude (Paramètres), je réponds à n’importe quelle question.';
+}
+function ctx(){
+  const E=eq();
+  return [`Capital de départ ${S.start} USDT ; équité ${fm(E)} ; gain net ${sg(E-S.start)} ; trades ${S.n} ; gagnants ${S.n?fm(S.wins/S.n*100,0):0} % ; gain brut ${sg(S.gross)} ; frais ${fm(S.fees)} ; funding ${fm(S.fund)}.`,
+  `Réglages : levier max ×${S.cfg.maxLev}, risque par trade ${S.cfg.risk} %, mode ${S.cfg.mode}, seuil de sélectivité ${S.cfg.thr}, trader ${S.cfg.on?'actif':'arrêté'}, ${uni().length} produits surveillés.`,
+  'Positions : '+(S.pos.map(p=>`${p.side>0?'long':'short'} ${nm(p.sym)} ×${p.lev}`).join(', ')||'aucune')+'.',
+  'Dernières décisions : '+(S.th.slice(0,4).map(t=>t.m).join(' | ')||'aucune')+'.',
+  'Stats par régime et stratégie : '+(Object.entries(S.st).filter(([k,t])=>k.includes(':')&&t.n&&!k.startsWith('old')).slice(0,8).map(([k,t])=>`${LBL(k)} ${sg(t.avg*100)} % (${t.n})`).join(' ; ')||'aucune')+'.',
+  'Leçons : '+((S.lessons||[]).slice(0,4).map(l=>l.m).join(' | ')||'aucune')+'.'].join('\n');
+}
+async function askClaude(key){
+  const sys='Tu es le « trader autonome » de l’application PaperBot, un simulateur de trading (aucun ordre réel n’est envoyé). Tu réponds en français, de façon claire et concise, comme un mentor : tu expliques les méthodes de trading et leurs risques et tu commentes les résultats du simulateur. Tu ne promets jamais de rendement, tu rappelles les limites (surapprentissage, frais, levier) quand c’est pertinent, et tu n’es pas un conseiller financier. État actuel du simulateur :\n'+ctx();
+  const msgs=CHAT.slice(-10).map(x=>({role:x.r==='u'?'user':'assistant',content:x.m}));
+  while(msgs.length&&msgs[0].role!=='user')msgs.shift();
+  const c=new AbortController();setTimeout(()=>c.abort(),30000);
+  const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',signal:c.signal,headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:700,system:sys,messages:msgs})});
+  const j=await r.json();if(!r.ok)throw new Error((j.error&&j.error.message)||('HTTP '+r.status));
+  return (j.content||[]).map(b=>b.text||'').join('').trim()||'(réponse vide)';
+}
+async function chatSend(q){
+  q=(q||'').trim();if(!q)return;
+  CHAT.push({r:'u',m:q});chatSave();$('cin').value='';chatDraw();
+  let a=cmd(q);
+  if(a==null){
+    const key=jget('pbak','');
+    if(key){
+      CHAT.push({r:'a',m:'…'});chatDraw();
+      try{a=await askClaude(key)}catch(e){a=kb(q)+'\n\n(API Claude indisponible : '+hint(e.message)+')'}
+      CHAT.pop();
+    }else a=kb(q);
+  }
+  CHAT.push({r:'a',m:a});chatSave();chatDraw();
+}
+$('csend').onclick=()=>chatSend($('cin').value);
+$('cin').onkeydown=e=>{if(e.key==='Enter')chatSend($('cin').value)};
+$('sug').onclick=e=>{const b=e.target.closest('button');if(b)chatSend(b.dataset.q)};
+
+/* ---------- fonctionnement continu : écran allumé + rattrapage des stops ---------- */
+let WL=null,RT=0;
+async function wake(){
+  try{
+    const want=S.cfg.on&&S.cfg.keepAwake&&'wakeLock' in navigator&&document.visibilityState==='visible';
+    if(want&&!WL){WL=await navigator.wakeLock.request('screen');WL.addEventListener('release',()=>{WL=null})}
+    else if(!want&&WL){await WL.release();WL=null}
+  }catch(e){WL=null}
+}
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){poll();wake()}});
+async function catchUp(){
+  const t0=S.lastTick,now=Date.now(),syms=[...new Set(S.pos.map(p=>p.sym))];let n=0;
+  for(const s of syms){
+    let st=t0;
+    for(let pg=0;pg<6;pg++){
+      let k;try{k=await(await tf('https://fapi.binance.com/fapi/v1/klines?symbol='+s+'&interval=1m&startTime='+st+'&limit=1500')).json()}catch(e){break}
+      if(!Array.isArray(k)||!k.length)break;
+      for(const c of k){
+        const t=Math.min(c[6]||c[0]+59999,now),h=+c[2],l=+c[3],px=+c[4];
+        for(const p of S.pos.filter(x=>x.sym===s)){
+          if(c[6]<=p.t)continue;
+          RT=t;
+          if(c[0]>=p.t)manage(p,p.side>0?l:h,t,true);
+          if(S.pos.includes(p))manage(p,px,t,true);
+        }
+        n++;
+      }
+      st=k[k.length-1][0]+60000;if(k.length<1500)break;
+    }
+  }
+  RT=0;S.lastTick=Date.now();
+  if(n&&now-t0>6e4)think(`Reprise après ${Math.round((now-t0)/6e4)} min d’absence : stops et liquidations rejoués sur les bougies de 1 min.`);
+}
+
+/* ---------- paramètres ---------- */
+function setDraw(){
+  modeDraw();
+  $('stI').value=S.start;$('kaw').checked=!!S.cfg.keepAwake;
+  const K=getKeys();
+  $('bmsg').textContent=K?`Connecté en lecture seule (clé se terminant par …${K.k.slice(-4)}).`:'Non connecté.';
+  $('amsg').textContent=jget('pbak','')?'Clé enregistrée sur cet iPhone.':'Aucune clé enregistrée.';
+  $('wkst').textContent='wakeLock' in navigator?(WL?'Écran maintenu allumé en ce moment.':'Pris en charge : actif quand le trader tourne et que l’app est au premier plan.'):'Non pris en charge par cette version d’iOS : garde l’écran allumé à la main (Réglages > Affichage et luminosité > Verrouillage auto > Jamais).';
+}
+function modeDraw(){
+  const r=!!S.cfg.real;
+  $('mF').classList.toggle('on',!r);$('mR').classList.toggle('on',r);
+  $('rPanel').style.display=r?'':'none';
+  $('rbadge').style.display=r?'':'none';
+  $('mNote').textContent=r?'Mode réel sélectionné, mais non fonctionnel pour l\u2019instant : aucun ordre n\u2019est envoyé à Binance et la simulation continue.':'Mode fictif actif : aucun ordre n\u2019est envoyé à Binance.';
+}
+$('mF').onclick=()=>{S.cfg.real=0;save();modeDraw()};
+$('mR').onclick=()=>{S.cfg.real=1;save();modeDraw()};
+$('stB').onclick=()=>{
+  const v=+$('stI').value;
+  if(!(v>=10&&v<=1e7)){alert('Entre un montant entre 10 et 10 000 000 USDT.');return}
+  if(confirm('Repartir de '+fm(v,0)+' USDT ? Le simulateur est remis à zéro.')){const c=S.cfg;S=def(v);S.cfg=c;S.cfg.on=false;save();render();wake();setDraw()}
+};
+$('bcon').onclick=async()=>{
+  const k=$('bkey').value.trim(),s=$('bsec').value.trim();
+  if(k.length<20||s.length<20){$('bmsg').textContent='Colle la clé API et la clé secrète.';return}
+  $('bmsg').textContent='Vérification…';
+  try{
+    const t=await(await tf('https://api.binance.com/api/v3/time')).json();if(t.serverTime)TOFF=t.serverTime-Date.now();
+    let warn='';
+    try{
+      const r=await bsign('https://api.binance.com','/sapi/v1/account/apiRestrictions',{k,s});
+      if(r.enableWithdrawals){$('bmsg').textContent='Refusé : cette clé autorise les retraits. Dans Binance, crée une clé avec seulement « Activer la lecture » et recommence.';return}
+      if(r.enableSpotAndMarginTrading||r.enableFutures||r.enableMargin)warn=' Attention : cette clé autorise aussi le trading, ce qui est inutile ici. Désactive-le dans Binance.';
+    }catch(e){warn=' Permissions non vérifiées ('+hint(e.message)+').'}
+    await bsign('https://api.binance.com','/api/v3/account',{k,s});
+    jset('pbk',{k,s});$('bkey').value='';$('bsec').value='';ACC.src='real';
+    $('bmsg').textContent='Connecté en lecture seule.'+warn;
+    setTimeout(()=>showTab('acc'),900);
+  }catch(e){$('bmsg').textContent='Échec : '+hint(e.message)}
+};
+$('bforget').onclick=()=>{try{localStorage.removeItem('pbk')}catch(e){}ACC.src='sim';ACC.items=[];setDraw()};
+$('kaw').onchange=e=>{S.cfg.keepAwake=e.target.checked?1:0;save();wake();setDraw()};
+$('asave').onclick=()=>{const k=$('akey').value.trim();if(k.length<20){$('amsg').textContent='Colle une clé API Anthropic valide.';return}jset('pbak',k);$('akey').value='';setDraw()};
+$('aforget').onclick=()=>{try{localStorage.removeItem('pbak')}catch(e){}setDraw()};
+
+psum();render();poll();setInterval(poll,3000);setInterval(wake,10000);
+setInterval(()=>{if(tab==='acc'&&ACC.src==='real'&&Date.now()-ACC.t>30000)accRefresh()},5000);
+loadTop();syncP();
+showTab((()=>{try{return localStorage.getItem('pbtab')}catch(e){return null}})()||'bot');
+
 </script>
 </body>
 </html>
